@@ -39,6 +39,8 @@ class Config:
     gemini_api_key: str = _get("GEMINI_API_KEY", "")
     gemini_model: str = _get("GEMINI_MODEL", "gemini-3.5-flash-lite")
     gemini_model_alt: str = _get("GEMINI_MODEL_ALT", "gemini-1.5-flash-8b")
+    groq_api_key: str = _get("GROQ_API_KEY", "")
+    groq_model: str = _get("GROQ_MODEL", "llama-3.1-8b-instant")
     temperature: float = float(_get("LLM_TEMPERATURE", "0.1"))
     max_tokens: int = int(_get("LLM_MAX_TOKENS", "400"))
     context_budget_tokens: int = int(_get("CONTEXT_BUDGET_TOKENS", "4000"))

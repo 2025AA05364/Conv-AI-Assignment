@@ -99,26 +99,36 @@ class GeminiLLM(BaseLLM):
             url, data=data, headers={"Content-Type": "application/json"}
         )
         t0 = time.perf_counter()
-        try:
-            with urllib.request.urlopen(req, timeout=90) as resp:
-                body = json.loads(resp.read().decode())
-        except urllib.error.HTTPError as e:
-            err_body = e.read().decode(errors="replace")
-            latency = (time.perf_counter() - t0) * 1000
-            return LLMResponse(
-                text="", model=self.name,
-                prompt_tokens=count_tokens(_messages_to_text(messages)),
-                completion_tokens=0, latency_ms=latency, ok=False,
-                raw={"error": f"HTTP {e.code}", "detail": err_body},
-            )
-        except (urllib.error.URLError, TimeoutError) as e:
-            latency = (time.perf_counter() - t0) * 1000
-            return LLMResponse(
-                text="", model=self.name,
-                prompt_tokens=count_tokens(_messages_to_text(messages)),
-                completion_tokens=0, latency_ms=latency, ok=False,
-                raw={"error": str(e)},
-            )
+        last_err: LLMResponse | None = None
+        for attempt in range(3):
+            if attempt:
+                time.sleep(2 ** attempt)  # 2s, 4s backoff
+            try:
+                with urllib.request.urlopen(req, timeout=90) as resp:
+                    body = json.loads(resp.read().decode())
+                last_err = None
+                break
+            except urllib.error.HTTPError as e:
+                err_body = e.read().decode(errors="replace")
+                latency = (time.perf_counter() - t0) * 1000
+                last_err = LLMResponse(
+                    text="", model=self.name,
+                    prompt_tokens=count_tokens(_messages_to_text(messages)),
+                    completion_tokens=0, latency_ms=latency, ok=False,
+                    raw={"error": f"HTTP {e.code}", "detail": err_body},
+                )
+                if e.code not in (429, 503):
+                    break  # don't retry 404s, auth errors, etc.
+            except (urllib.error.URLError, TimeoutError) as e:
+                latency = (time.perf_counter() - t0) * 1000
+                last_err = LLMResponse(
+                    text="", model=self.name,
+                    prompt_tokens=count_tokens(_messages_to_text(messages)),
+                    completion_tokens=0, latency_ms=latency, ok=False,
+                    raw={"error": str(e)},
+                )
+        if last_err is not None:
+            return last_err
 
         latency = (time.perf_counter() - t0) * 1000
         try:
@@ -160,10 +170,95 @@ class MockLLM(BaseLLM):
         )
 
 
+class GroqLLM(BaseLLM):
+    """Groq inference via OpenAI-compatible REST API (stdlib urllib only).
+
+    Free tier: very high rate limits, fast (LPU hardware).
+    Set GROQ_API_KEY in .env or via the Streamlit sidebar.
+    """
+
+    _BASE = "https://api.groq.com/openai/v1/chat/completions"
+
+    def __init__(self, model: str | None = None, api_key: str | None = None):
+        self.name = model or os.environ.get("GROQ_MODEL", "qwen/qwen3.8-27b")
+        raw = api_key or os.environ.get("GROQ_API_KEY", "")
+        self._key = "".join(c for c in (raw or "") if c.isprintable()).strip()
+        if not self._key:
+            raise ValueError("GROQ_API_KEY is not set.")
+
+    def chat(self, messages, *, temperature=None, max_tokens=None, purpose="chat"):
+        temperature = CONFIG.temperature if temperature is None else temperature
+        max_tokens  = CONFIG.max_tokens  if max_tokens  is None else max_tokens
+
+        payload: dict = {
+            "model": self.name,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+        # don't use strict json_object mode for Groq — let parse_json handle extraction
+        data = json.dumps(payload).encode()
+        req = urllib.request.Request(
+            self._BASE, data=data,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self._key}",
+                "User-Agent": "servicemate/1.0",
+            },
+        )
+        t0 = time.perf_counter()
+        last_err: LLMResponse | None = None
+        for attempt in range(3):
+            if attempt:
+                time.sleep(2 ** attempt)
+            try:
+                with urllib.request.urlopen(req, timeout=90) as resp:
+                    body = json.loads(resp.read().decode())
+                last_err = None
+                break
+            except urllib.error.HTTPError as e:
+                err_body = e.read().decode(errors="replace")
+                latency = (time.perf_counter() - t0) * 1000
+                last_err = LLMResponse(
+                    text="", model=self.name,
+                    prompt_tokens=count_tokens(_messages_to_text(messages)),
+                    completion_tokens=0, latency_ms=latency, ok=False,
+                    raw={"error": f"HTTP {e.code}", "detail": err_body},
+                )
+                if e.code not in (429, 503):
+                    break
+            except (urllib.error.URLError, TimeoutError) as e:
+                latency = (time.perf_counter() - t0) * 1000
+                last_err = LLMResponse(
+                    text="", model=self.name,
+                    prompt_tokens=count_tokens(_messages_to_text(messages)),
+                    completion_tokens=0, latency_ms=latency, ok=False,
+                    raw={"error": str(e)},
+                )
+        if last_err is not None:
+            return last_err
+
+        latency = (time.perf_counter() - t0) * 1000
+        try:
+            text = body["choices"][0]["message"]["content"] or ""
+        except (KeyError, IndexError):
+            text = ""
+        usage = body.get("usage", {})
+        prompt_tokens     = usage.get("prompt_tokens")     or count_tokens(_messages_to_text(messages))
+        completion_tokens = usage.get("completion_tokens") or count_tokens(text)
+        return LLMResponse(
+            text=text, model=self.name,
+            prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,
+            latency_ms=latency, raw=body,
+        )
+
+
 def get_llm(backend: str | None = None, model: str | None = None) -> BaseLLM:
     backend = (backend or CONFIG.llm_backend).lower()
     if backend == "gemini":
         return GeminiLLM(model=model)
+    if backend == "groq":
+        return GroqLLM(model=model)
     if backend == "mock":
         return MockLLM(model=model or "mock-rules-v1")
-    raise ValueError(f"Unknown LLM backend: {backend!r}. Use 'gemini' or 'mock'.")
+    raise ValueError(f"Unknown LLM backend: {backend!r}. Use 'gemini', 'groq', or 'mock'.")

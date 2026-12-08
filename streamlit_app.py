@@ -330,8 +330,8 @@ with st.sidebar:
                 unsafe_allow_html=True)
 
     backend = st.radio(
-        "Backend", options=["mock", "gemini"],
-        format_func=lambda b: "⚙️ Mock (offline)" if b == "mock" else "✨ Gemini (Google AI)",
+        "Backend", options=["mock", "gemini", "groq"],
+        format_func=lambda b: {"mock": "⚙️ Mock (offline)", "gemini": "✨ Gemini (Google AI)", "groq": "⚡ Groq (fast LPU)"}[b],
         key="backend_select",
         label_visibility="collapsed",
         horizontal=False,
@@ -372,7 +372,6 @@ with st.sidebar:
         else:
             st.info("Enter key and click Apply")
 
-        # keep env in sync across reruns
         if applied_key:
             os.environ["GEMINI_API_KEY"] = applied_key
 
@@ -388,7 +387,6 @@ with st.sidebar:
             "gemini-1.5-flash",
             "gemini-1.5-pro",
         ]
-        # reset stale session value if model is no longer in options
         if st.session_state.get("model_select") not in _GEMINI_MODELS:
             st.session_state.pop("model_select", None)
         gemini_model = st.selectbox(
@@ -398,8 +396,64 @@ with st.sidebar:
             label_visibility="collapsed",
         )
         os.environ["GEMINI_MODEL"] = gemini_model
+
+    # ── Groq-only section ─────────────────────────────────────────────────────
+    elif backend == "groq":
+        st.markdown("<p style='font-size:0.7rem;font-weight:700;letter-spacing:.1em;"
+                    "text-transform:uppercase;color:#64748b;margin:14px 0 6px;'>Groq API Key</p>",
+                    unsafe_allow_html=True)
+
+        groq_key_input = st.text_input(
+            "Paste your Groq key",
+            type="password",
+            placeholder="Paste your Groq API key…",
+            key="groq_api_key_input",
+            help="Get a free key at console.groq.com/keys",
+        )
+
+        applied_groq_key = st.session_state.get("applied_groq_key", "")
+
+        if st.button("✅ Apply Key", use_container_width=True, key="apply_key_btn"):
+            if groq_key_input:
+                clean_key = "".join(c for c in groq_key_input if c.isprintable()).strip()
+                os.environ["GROQ_API_KEY"] = clean_key
+                st.session_state["applied_groq_key"] = clean_key
+                st.session_state.pop("groq_model_select", None)
+                for k in ("agent", "agent_key"):
+                    st.session_state.pop(k, None)
+                applied_groq_key = clean_key
+                st.rerun()
+            else:
+                st.warning("Paste your API key above first.")
+
+        if applied_groq_key:
+            st.success("Key applied — ready to chat")
+        else:
+            st.info("Enter key and click Apply")
+
+        if applied_groq_key:
+            os.environ["GROQ_API_KEY"] = applied_groq_key
+
+        st.markdown("<p style='font-size:0.7rem;font-weight:700;letter-spacing:.1em;"
+                    "text-transform:uppercase;color:#64748b;margin:12px 0 6px;'>Model</p>",
+                    unsafe_allow_html=True)
+        _GROQ_MODELS = [
+            "qwen/qwen3.8-27b",
+            "openai/gpt-oss-20b",
+            "openai/gpt-oss-120b",
+            "gemma2-9b-it",
+        ]
+        if st.session_state.get("groq_model_select") not in _GROQ_MODELS:
+            st.session_state.pop("groq_model_select", None)
+        groq_model = st.selectbox(
+            "Model",
+            options=_GROQ_MODELS,
+            key="groq_model_select",
+            label_visibility="collapsed",
+        )
+        os.environ["GROQ_MODEL"] = groq_model
+
     else:
-        # clear any stale applied key state when switching to mock
         applied_key = st.session_state.get("applied_gemini_key", "")
 
     st.divider()
@@ -437,7 +491,11 @@ agent       = _get_or_create_agent(member_id, session_date, backend)
 conn        = _get_db_conn()
 member_name = _member_name(conn, member_id)
 initials    = "".join(w[0] for w in member_name.split()[:2]).upper()
-backend_label = "Mock" if backend == "mock" else f"Gemini · {os.environ.get('GEMINI_MODEL','')}"
+backend_label = (
+    "Mock" if backend == "mock"
+    else f"Groq · {os.environ.get('GROQ_MODEL', '')}" if backend == "groq"
+    else f"Gemini · {os.environ.get('GEMINI_MODEL', '')}"
+)
 
 # ── header ────────────────────────────────────────────────────────────────────
 st.markdown(f"""
@@ -510,9 +568,11 @@ with chat_col:
             submitted = st.form_submit_button("➤", use_container_width=True, type="primary")
 
     if submitted and user_input.strip():
-        # Guard: Gemini selected but no valid key applied yet
+        # Guard: key-based backends require a key to be applied first
         if backend == "gemini" and not st.session_state.get("applied_gemini_key"):
             st.error("⚠️ Enter your Gemini API key in the sidebar and click **Apply Key** before chatting.")
+        elif backend == "groq" and not st.session_state.get("applied_groq_key"):
+            st.error("⚠️ Enter your Groq API key in the sidebar and click **Apply Key** before chatting.")
         else:
             # 1. Show user message immediately
             st.session_state.setdefault("history", []).append(
@@ -544,6 +604,8 @@ with chat_col:
             if st.button(label, key=f"chip_{label}", use_container_width=True):
                 if backend == "gemini" and not st.session_state.get("applied_gemini_key"):
                     st.error("⚠️ Apply your Gemini API key in the sidebar first.")
+                elif backend == "groq" and not st.session_state.get("applied_groq_key"):
+                    st.error("⚠️ Apply your Groq API key in the sidebar first.")
                 else:
                     st.session_state.setdefault("history", []).append(
                         {"role": "user", "text": text}
@@ -612,3 +674,50 @@ with panel_col:
             "pending": str(state.pending) if state.pending else None,
             "slots":   state.slots,
         })
+
+    # ── Task 5: Model analytics card ──────────────────────────────────────────
+    import json as _json
+    from pathlib import Path as _Path
+    from collections import defaultdict as _dd
+
+    _log = _Path("logs/run.log")
+    if _log.exists():
+        _per = _dd(lambda: {"calls": 0, "ptok": 0, "ctok": 0, "lat": 0.0})
+        for _ln in _log.read_text().splitlines():
+            try:
+                _r = _json.loads(_ln)
+            except Exception:
+                continue
+            if _r.get("kind") != "llm_call":
+                continue
+            _m = _per[_r["model"]]
+            _m["calls"] += 1
+            _m["ptok"] += _r.get("prompt_tokens", 0)
+            _m["ctok"] += _r.get("completion_tokens", 0)
+            _m["lat"]  += _r.get("latency_ms", 0.0)
+
+        if _per:
+            rows_m = ""
+            for _mod, _d in sorted(_per.items()):
+                _avg_ms  = _d["lat"] / _d["calls"] if _d["calls"] else 0
+                _tot_tok = _d["ptok"] + _d["ctok"]
+                rows_m += f"""
+                <div style='display:flex;justify-content:space-between;padding:6px 0;
+                            border-bottom:1px solid #1e293b;font-size:0.78rem;'>
+                  <div style='color:#94a3b8;max-width:120px;word-break:break-all;'>{_mod}</div>
+                  <div style='text-align:right;'>
+                    <span style='color:#f1f5f9;'>{_d['calls']} calls</span><br>
+                    <span style='color:#38bdf8;'>{_tot_tok:,} tok</span><br>
+                    <span style='color:#a78bfa;'>{_avg_ms:.0f} ms</span>
+                  </div>
+                </div>"""
+            st.markdown(f"""
+            <div class="panel-card">
+              <div class="panel-card-title">📊 Task 5 — Model Stats</div>
+              <div style='font-size:0.68rem;color:#64748b;margin-bottom:8px;'>from logs/run.log</div>
+              {rows_m}
+              <div style='font-size:0.7rem;color:#475569;margin-top:8px;line-height:1.6;'>
+                tok = prompt + completion &nbsp;·&nbsp; ms = avg latency/call
+              </div>
+            </div>
+            """, unsafe_allow_html=True)
