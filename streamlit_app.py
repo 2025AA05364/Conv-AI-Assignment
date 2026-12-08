@@ -24,7 +24,7 @@ if str(SRC) not in sys.path:
 # ── hardcoded credentials ────────────────────────────────────────────────────
 os.environ.setdefault("GEMINI_API_KEY", "AQ.Ab8RN6KKv6ClZaE4MpUZSL6aB6W_0Y2SufoOQmzUNT4RE9JTYQ")
 os.environ.setdefault("GEMINI_MODEL",   "gemini-1.5-flash")
-os.environ.setdefault("SERVICEMATE_LLM", "gemini")
+os.environ.setdefault("SERVICEMATE_LLM", "mock")   # switch to "gemini" once a valid AIzaSy... key is available
 
 import streamlit as st
 
@@ -165,7 +165,7 @@ with st.sidebar:
 
     backend = st.selectbox(
         "LLM backend",
-        options=["gemini", "mock"],
+        options=["mock", "gemini"],
         format_func=lambda b: "🤖 Gemini (Google AI)" if b == "gemini" else "⚙️ Mock (offline)",
         key="backend_select",
     )
