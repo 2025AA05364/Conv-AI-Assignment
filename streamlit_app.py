@@ -505,13 +505,22 @@ with chat_col:
         if backend == "gemini" and not st.session_state.get("applied_gemini_key"):
             st.error("⚠️ Enter your Gemini API key in the sidebar and click **Apply Key** before chatting.")
         else:
-            with st.spinner("Thinking…"):
-                reply = agent.handle_turn(user_input.strip())
-            st.session_state.setdefault("history", []).extend([
-                {"role": "user", "text": user_input.strip()},
-                {"role": "bot",  "text": reply},
-            ])
+            # 1. Show user message immediately
+            st.session_state.setdefault("history", []).append(
+                {"role": "user", "text": user_input.strip()}
+            )
+            st.session_state["_pending_input"] = user_input.strip()
             st.rerun()
+
+    # process pending agent call (runs on the rerun AFTER user message is shown)
+    if st.session_state.get("_pending_input"):
+        pending_text = st.session_state.pop("_pending_input")
+        with st.spinner("Thinking…"):
+            reply = agent.handle_turn(pending_text)
+        st.session_state.setdefault("history", []).append(
+            {"role": "bot", "text": reply}
+        )
+        st.rerun()
 
     # suggestion chips
     suggestions = [
@@ -528,12 +537,10 @@ with chat_col:
                 if backend == "gemini" and not st.session_state.get("applied_gemini_key"):
                     st.error("⚠️ Apply your Gemini API key in the sidebar first.")
                 else:
-                    with st.spinner("Thinking…"):
-                        reply = agent.handle_turn(text)
-                    st.session_state.setdefault("history", []).extend([
-                        {"role": "user", "text": text},
-                        {"role": "bot",  "text": reply},
-                    ])
+                    st.session_state.setdefault("history", []).append(
+                        {"role": "user", "text": text}
+                    )
+                    st.session_state["_pending_input"] = text
                     st.rerun()
 
 
