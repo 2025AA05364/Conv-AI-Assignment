@@ -487,6 +487,15 @@ with chat_col:
                   <div class="avatar avatar-bot">SM</div>
                   <div class="bubble bubble-bot">{bot_text}</div>
                 </div>"""
+        # typing indicator shown inside chat window while agent is running
+        if st.session_state.get("_pending_input"):
+            msgs_html += """
+                <div class="msg-bot">
+                  <div class="avatar avatar-bot">SM</div>
+                  <div class="bubble bubble-bot" style="color:#94a3b8;font-style:italic;">
+                    Thinking&nbsp;<span style="letter-spacing:2px;">···</span>
+                  </div>
+                </div>"""
         st.markdown(f'<div class="chat-window">{msgs_html}</div>', unsafe_allow_html=True)
 
     # input form
@@ -515,8 +524,7 @@ with chat_col:
     # process pending agent call (runs on the rerun AFTER user message is shown)
     if st.session_state.get("_pending_input"):
         pending_text = st.session_state.pop("_pending_input")
-        with st.spinner("Thinking…"):
-            reply = agent.handle_turn(pending_text)
+        reply = agent.handle_turn(pending_text)
         st.session_state.setdefault("history", []).append(
             {"role": "bot", "text": reply}
         )
