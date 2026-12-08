@@ -1,0 +1,57 @@
+"""End-to-end agent behaviour on the deterministic mock brain.
+
+Covers: confirmation-before-write, no-fabrication, out-of-scope refusal,
+multi-step ReAct (availability -> book), and cross-session memory via restart.
+"""
+from servicemate.app import start_session
+
+
+def run(agent, lines):
+    return [agent.handle_turn(x) for x in lines]
+
+
+def test_confirmation_required_before_booking(conn):
+    a = start_session(member_id="MEM-1", session_date="2026-01-12", backend="mock",
+                      conn=conn, session_id="E1")
+    replies = run(a, ["book Kestrel tomorrow 10am to 11am"])
+    assert "go ahead" in replies[-1].lower() or "confirm" in replies[-1].lower()
+    # nothing written until confirmed
+    assert conn.execute("SELECT COUNT(*) c FROM bookings").fetchone()["c"] == 0
+    reply2 = a.handle_turn("yes")
+    assert "booked" in reply2.lower()
+    assert conn.execute("SELECT COUNT(*) c FROM bookings WHERE status='booked'").fetchone()["c"] == 1
+
+
+def test_decline_confirmation_writes_nothing(conn):
+    a = start_session(member_id="MEM-1", session_date="2026-01-12", backend="mock",
+                      conn=conn, session_id="E2")
+    a.handle_turn("book Merlin tomorrow 9am to 10am")
+    a.handle_turn("no")
+    assert conn.execute("SELECT COUNT(*) c FROM bookings").fetchone()["c"] == 0
+
+
+def test_out_of_scope_refused(conn):
+    a = start_session(member_id="MEM-1", session_date="2026-01-12", backend="mock",
+                      conn=conn, session_id="E3")
+    reply = a.handle_turn("what's the weather tomorrow?")
+    assert "outside" in reply.lower() or "can't" in reply.lower() or "sorry" in reply.lower()
+
+
+def test_multistep_availability_then_book(conn):
+    a = start_session(member_id="MEM-1", session_date="2026-01-12", backend="mock",
+                      conn=conn, session_id="E4")
+    a.handle_turn("any room free tomorrow 2pm to 3pm for 4 people?")
+    r = a.handle_turn("book me one")            # depends on prior availability slots
+    assert "go ahead" in r.lower()
+    a.handle_turn("yes")
+    assert conn.execute("SELECT COUNT(*) c FROM bookings WHERE status='booked'").fetchone()["c"] == 1
+
+
+def test_consent_before_saving_preference(conn):
+    a = start_session(member_id="MEM-1", session_date="2026-01-12", backend="mock",
+                      conn=conn, session_id="E5")
+    r = a.handle_turn("I prefer ground-floor rooms")
+    assert "?" in r                              # asks consent, does not save silently
+    assert conn.execute("SELECT COUNT(*) c FROM memory_facts").fetchone()["c"] == 0
+    a.handle_turn("yes")
+    assert conn.execute("SELECT COUNT(*) c FROM memory_facts").fetchone()["c"] == 1

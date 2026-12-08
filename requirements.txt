@@ -1,0 +1,7 @@
+# ServiceMate — Core runtime deps are Python standard library only.
+# (sqlite3, urllib, json, dataclasses, re, argparse — all stdlib)
+#
+# Optional extras:
+pytest>=8.0            # test runner (Task 3/4 automated checks)
+# tiktoken>=0.7        # optional: exact token counts. If absent, a built-in
+#                        heuristic estimator is used (see src/servicemate/tokens.py).
