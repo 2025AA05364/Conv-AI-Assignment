@@ -210,14 +210,12 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
     background: #0f172a !important;
 }
 [data-testid="stSidebar"] * { color: #e2e8f0 !important; }
-[data-testid="stSidebar"] .stSelectbox label,
-[data-testid="stSidebar"] .stDateInput label,
-[data-testid="stSidebar"] .stTextInput label { color: #94a3b8 !important; font-size: 0.78rem !important; }
 [data-testid="stSidebar"] hr { border-color: #1e293b !important; }
 
-/* input / text-area backgrounds */
+/* ── all input / textarea ── */
 [data-testid="stSidebar"] input,
 [data-testid="stSidebar"] textarea {
+    background: #1e293b !important;
     background-color: #1e293b !important;
     color: #f1f5f9 !important;
     border: 1px solid #334155 !important;
@@ -226,49 +224,47 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
 [data-testid="stSidebar"] input::placeholder,
 [data-testid="stSidebar"] textarea::placeholder { color: #64748b !important; }
 
-/* selectbox — wildcard covers every nested element including arrow container */
-[data-testid="stSidebar"] [data-baseweb="select"] *,
-[data-testid="stSidebar"] [data-baseweb="select"] {
-    background: #1e293b !important;
+/* ── selectbox: uniform background across ALL children, remove internal separators ── */
+[data-testid="stSidebar"] [data-baseweb="select"],
+[data-testid="stSidebar"] [data-baseweb="select"] *:not(svg):not(path):not(polyline) {
+    background:       #1e293b !important;
     background-color: #1e293b !important;
-    border-color: #334155 !important;
+    border-color:     #334155 !important;
+    box-shadow: none !important;
 }
-/* arrow icon explicitly light so it contrasts against dark bg */
+/* strip the internal left-border that separates text from arrow */
+[data-testid="stSidebar"] [data-baseweb="select"] > div > div + div,
+[data-testid="stSidebar"] [data-baseweb="select"] > div > div:last-child {
+    border-left: none !important;
+    border: none !important;
+}
+/* arrow SVG — bright so it's visible on dark bg */
 [data-testid="stSidebar"] [data-baseweb="select"] svg,
-[data-testid="stSidebar"] [data-baseweb="select"] svg *,
-[data-testid="stSidebar"] [data-baseweb="select"] svg path,
-[data-testid="stSidebar"] [data-baseweb="select"] svg polyline {
-    fill: #cbd5e1 !important;
-    stroke: #cbd5e1 !important;
-    color: #cbd5e1 !important;
-    background: transparent !important;
-    background-color: transparent !important;
-}
-[data-testid="stSidebar"] [data-baseweb="input"] > div {
-    background: #1e293b !important;
-    background-color: #1e293b !important;
-    border-color: #334155 !important;
-}
-[data-testid="stSidebar"] [data-baseweb="input"] svg,
-[data-testid="stSidebar"] [data-baseweb="input"] svg * {
+[data-testid="stSidebar"] [data-baseweb="select"] svg * {
     fill: #cbd5e1 !important;
     stroke: #cbd5e1 !important;
     background: transparent !important;
     background-color: transparent !important;
 }
-/* date picker — target all wrappers and the native input */
-[data-testid="stSidebar"] [data-testid="stDateInput"] input,
-[data-testid="stSidebar"] [data-testid="stDateInput"] div,
+
+/* ── date picker (base-input) ── */
 [data-testid="stSidebar"] [data-baseweb="base-input"],
 [data-testid="stSidebar"] [data-baseweb="base-input"] > div,
 [data-testid="stSidebar"] [data-baseweb="input"],
-[data-testid="stSidebar"] [data-baseweb="input"] input {
+[data-testid="stSidebar"] [data-testid="stDateInput"] div {
+    background:       #1e293b !important;
     background-color: #1e293b !important;
-    color: #f1f5f9 !important;
-    border-color: #334155 !important;
+    border-color:     #334155 !important;
 }
-[data-testid="stSidebar"] [data-baseweb="base-input"] svg { fill: #94a3b8 !important; }
+[data-testid="stSidebar"] [data-baseweb="base-input"] svg,
+[data-testid="stSidebar"] [data-baseweb="input"] svg {
+    fill: #cbd5e1 !important;
+    stroke: #cbd5e1 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+}
 
+/* ── sidebar buttons ── */
 [data-testid="stSidebar"] .stButton button {
     background: #1e293b !important;
     border: 1px solid #334155 !important;
