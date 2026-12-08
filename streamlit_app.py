@@ -226,18 +226,14 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
 [data-testid="stSidebar"] input::placeholder,
 [data-testid="stSidebar"] textarea::placeholder { color: #64748b !important; }
 
-/* selectbox — nuke ALL descendants' backgrounds including arrow button */
-[data-testid="stSidebar"] [data-baseweb="select"],
-[data-testid="stSidebar"] [data-baseweb="select"] > div,
-[data-testid="stSidebar"] [data-baseweb="select"] > div > div,
-[data-testid="stSidebar"] [data-baseweb="select"] > div > div > div,
-[data-testid="stSidebar"] [data-baseweb="select"] button,
-[data-testid="stSidebar"] [data-baseweb="select"] span {
+/* selectbox — wildcard covers every nested element including arrow container */
+[data-testid="stSidebar"] [data-baseweb="select"] *,
+[data-testid="stSidebar"] [data-baseweb="select"] {
     background: #1e293b !important;
     background-color: #1e293b !important;
     border-color: #334155 !important;
 }
-/* arrow icon — explicitly bright so it shows on dark bg */
+/* arrow icon explicitly light so it contrasts against dark bg */
 [data-testid="stSidebar"] [data-baseweb="select"] svg,
 [data-testid="stSidebar"] [data-baseweb="select"] svg *,
 [data-testid="stSidebar"] [data-baseweb="select"] svg path,
@@ -245,6 +241,8 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
     fill: #cbd5e1 !important;
     stroke: #cbd5e1 !important;
     color: #cbd5e1 !important;
+    background: transparent !important;
+    background-color: transparent !important;
 }
 [data-testid="stSidebar"] [data-baseweb="input"] > div {
     background: #1e293b !important;
@@ -255,6 +253,8 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
 [data-testid="stSidebar"] [data-baseweb="input"] svg * {
     fill: #cbd5e1 !important;
     stroke: #cbd5e1 !important;
+    background: transparent !important;
+    background-color: transparent !important;
 }
 /* date picker — target all wrappers and the native input */
 [data-testid="stSidebar"] [data-testid="stDateInput"] input,
@@ -380,10 +380,8 @@ with st.sidebar:
     # ── Gemini API key — always shown so user can enter before switching ──────
     st.markdown("<div style='font-size:0.72rem; font-weight:600; letter-spacing:0.08em; color:#64748b; text-transform:uppercase; margin:12px 0 8px 0;'>Gemini API Key</div>", unsafe_allow_html=True)
 
-    current_key = st.session_state.get("gemini_api_key_input", "")
     api_key_input = st.text_input(
         "Gemini API key",
-        value=current_key,
         type="password",
         placeholder="AIzaSy...",
         key="gemini_api_key_input",
