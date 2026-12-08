@@ -12,7 +12,7 @@ SRC  = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-os.environ.setdefault("GEMINI_MODEL",    "gemini-2.0-flash")
+os.environ.setdefault("GEMINI_MODEL",    "gemini-3.8-flash")
 os.environ.setdefault("SERVICEMATE_LLM", "mock")
 
 import streamlit as st
@@ -207,80 +207,28 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
 
 /* ── sidebar ── */
 [data-testid="stSidebar"] {
-    background: #0f172a !important;
+    background: linear-gradient(180deg, #0f172a 0%, #1a2744 100%) !important;
 }
-[data-testid="stSidebar"] * { color: #e2e8f0 !important; }
-[data-testid="stSidebar"] hr { border-color: #1e293b !important; }
-
-/* ── all input / textarea ── */
-[data-testid="stSidebar"] input,
-[data-testid="stSidebar"] textarea {
-    background: #1e293b !important;
-    background-color: #1e293b !important;
+/* all text in sidebar */
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] span,
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] div { color: #cbd5e1 !important; }
+/* dividers */
+[data-testid="stSidebar"] hr { border-color: #334155 !important; opacity: 1 !important; }
+/* sidebar buttons */
+[data-testid="stSidebar"] .stButton > button {
+    background: #1e3a5f !important;
     color: #f1f5f9 !important;
-    border: 1px solid #334155 !important;
-    border-radius: 6px !important;
-}
-[data-testid="stSidebar"] input::placeholder,
-[data-testid="stSidebar"] textarea::placeholder { color: #64748b !important; }
-
-/* selectbox: uniform background across ALL children, remove internal separators ── */
-[data-testid="stSidebar"] [data-baseweb="select"],
-[data-testid="stSidebar"] [data-baseweb="select"] *:not(svg):not(path):not(polyline) {
-    background:       #1e293b !important;
-    background-color: #1e293b !important;
-    border-color:     #334155 !important;
-    box-shadow: none !important;
-}
-/* strip the internal left-border that separates text from arrow */
-[data-testid="stSidebar"] [data-baseweb="select"] > div > div + div,
-[data-testid="stSidebar"] [data-baseweb="select"] > div > div:last-child {
-    border-left: none !important;
-    border: none !important;
-}
-/* arrow indicator button — force dark bg regardless of inline styles */
-[data-testid="stSidebar"] [data-baseweb="select"] [role="button"],
-[data-testid="stSidebar"] [data-baseweb="select"] > div > div:last-child,
-[data-testid="stSidebar"] [data-baseweb="select"] > div > div:last-child > div {
-    background:       #1e293b !important;
-    background-color: #1e293b !important;
-}
-/* arrow SVG — white on dark background */
-[data-testid="stSidebar"] [data-baseweb="select"] svg,
-[data-testid="stSidebar"] [data-baseweb="select"] svg * {
-    fill: #ffffff !important;
-    stroke: #ffffff !important;
-    background: transparent !important;
-    background-color: transparent !important;
-}
-
-/* ── date picker (base-input) ── */
-[data-testid="stSidebar"] [data-baseweb="base-input"],
-[data-testid="stSidebar"] [data-baseweb="base-input"] > div,
-[data-testid="stSidebar"] [data-baseweb="input"],
-[data-testid="stSidebar"] [data-testid="stDateInput"] div {
-    background:       #1e293b !important;
-    background-color: #1e293b !important;
-    border-color:     #334155 !important;
-}
-[data-testid="stSidebar"] [data-baseweb="base-input"] svg,
-[data-testid="stSidebar"] [data-baseweb="input"] svg {
-    fill: #cbd5e1 !important;
-    stroke: #cbd5e1 !important;
-    background: transparent !important;
-    background-color: transparent !important;
-}
-
-/* ── sidebar buttons ── */
-[data-testid="stSidebar"] .stButton button {
-    background: #1e293b !important;
-    border: 1px solid #334155 !important;
-    color: #e2e8f0 !important;
+    border: 1px solid #3b82f6 !important;
     border-radius: 8px !important;
+    font-weight: 500 !important;
+    transition: all 0.2s !important;
 }
-[data-testid="stSidebar"] .stButton button:hover {
-    background: #334155 !important;
-    border-color: #667eea !important;
+[data-testid="stSidebar"] .stButton > button:hover {
+    background: #2563eb !important;
+    border-color: #60a5fa !important;
+    color: #ffffff !important;
 }
 
 /* override Streamlit form button */
@@ -309,7 +257,7 @@ def _member_name(conn, member_id: str) -> str:
 
 def _get_or_create_agent(member_id: str, session_date: str, backend: str):
     api_key = os.environ.get("GEMINI_API_KEY", "")
-    model   = os.environ.get("GEMINI_MODEL", "gemini-2.0-flash")
+    model   = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
     key = f"{member_id}|{session_date}|{backend}|{api_key}|{model}"
     if st.session_state.get("agent_key") != key:
         from servicemate.app import start_session
@@ -344,104 +292,115 @@ def _bookings_snapshot(conn, member_id: str) -> list[dict]:
 
 # ── sidebar ───────────────────────────────────────────────────────────────────
 with st.sidebar:
+
+    # ── Logo & title ──────────────────────────────────────────────────────────
     st.markdown("""
-    <div style='text-align:center; padding: 16px 0 8px 0;'>
-      <div style='font-size:2.5rem;'>🏢</div>
-      <div style='font-size:1.15rem; font-weight:700; color:#f8fafc; margin-top:4px;'>ServiceMate</div>
-      <div style='font-size:0.75rem; color:#64748b; margin-top:2px;'>Office Facilities Desk · V03</div>
+    <div style='text-align:center; padding:20px 0 12px;'>
+      <div style='font-size:3rem; line-height:1;'>🏢</div>
+      <div style='font-size:1.2rem; font-weight:700; color:#f8fafc; margin-top:6px;
+                  letter-spacing:-0.3px;'>ServiceMate</div>
+      <div style='font-size:0.72rem; color:#64748b; margin-top:3px;'>
+        Office Facilities Desk &nbsp;·&nbsp; V03</div>
     </div>
     """, unsafe_allow_html=True)
 
     st.divider()
-    st.markdown("<div style='font-size:0.72rem; font-weight:600; letter-spacing:0.08em; color:#64748b; text-transform:uppercase; margin-bottom:8px;'>Session</div>", unsafe_allow_html=True)
+
+    # ── Session ───────────────────────────────────────────────────────────────
+    st.markdown("<p style='font-size:0.7rem;font-weight:700;letter-spacing:.1em;"
+                "text-transform:uppercase;color:#64748b;margin-bottom:6px;'>Session</p>",
+                unsafe_allow_html=True)
 
     member_id = st.selectbox(
-        "Member",
-        options=["MEM-1", "MEM-2"],
-        format_func=lambda m: "👤 Aarav  (MEM-1)" if m == "MEM-1" else "👤 Diya   (MEM-2)",
+        "Member", options=["MEM-1", "MEM-2"],
+        format_func=lambda m: "👤 Aarav (MEM-1)" if m == "MEM-1" else "👤 Diya (MEM-2)",
         key="member_select",
-        label_visibility="collapsed",
     )
-
     session_date = st.date_input(
-        "Date", value=date(2026, 1, 12),
+        "Session date", value=date(2026, 1, 12),
         min_value=date(2025, 1, 1), max_value=date(2030, 12, 31),
         key="session_date",
-        label_visibility="collapsed",
     ).strftime("%Y-%m-%d")
 
     st.divider()
-    st.markdown("<div style='font-size:0.72rem; font-weight:600; letter-spacing:0.08em; color:#64748b; text-transform:uppercase; margin-bottom:8px;'>LLM Backend</div>", unsafe_allow_html=True)
 
-    backend = st.selectbox(
-        "Backend",
-        options=["mock", "gemini"],
-        format_func=lambda b: "⚙️  Mock  (offline, deterministic)" if b == "mock" else "✨  Gemini  (Google AI)",
+    # ── Backend ───────────────────────────────────────────────────────────────
+    st.markdown("<p style='font-size:0.7rem;font-weight:700;letter-spacing:.1em;"
+                "text-transform:uppercase;color:#64748b;margin-bottom:6px;'>LLM Backend</p>",
+                unsafe_allow_html=True)
+
+    backend = st.radio(
+        "Backend", options=["mock", "gemini"],
+        format_func=lambda b: "⚙️ Mock (offline)" if b == "mock" else "✨ Gemini (Google AI)",
         key="backend_select",
         label_visibility="collapsed",
+        horizontal=False,
     )
+    os.environ["SERVICEMATE_LLM"] = backend
 
-    # ── Gemini API key ────────────────────────────────────────────────────────
-    st.markdown("<div style='font-size:0.72rem; font-weight:600; letter-spacing:0.08em; color:#64748b; text-transform:uppercase; margin:12px 0 8px 0;'>Gemini API Key</div>", unsafe_allow_html=True)
-
-    api_key_input = st.text_input(
-        "Gemini API key",
-        type="password",
-        placeholder="AIzaSy...",
-        key="gemini_api_key_input",
-        label_visibility="collapsed",
-        help="Get a free key at aistudio.google.com/app/apikey",
-    )
-
-    applied_key = st.session_state.get("applied_gemini_key", "")
-
-    if st.button("Apply Key", use_container_width=True, key="apply_key_btn"):
-        if api_key_input:
-            clean_key = "".join(c for c in api_key_input if c.isprintable()).strip()
-            os.environ["GEMINI_API_KEY"] = clean_key
-            st.session_state["applied_gemini_key"] = clean_key
-            # reset stale model selection and force agent recreation
-            st.session_state.pop("model_select", None)
-            for k in ("agent", "agent_key"):
-                st.session_state.pop(k, None)
-            applied_key = clean_key
-            st.rerun()
-        else:
-            st.warning("Paste your API key first.")
-
-    # status badge
-    if applied_key:
-        st.markdown("<div style='font-size:0.75rem; color:#22c55e; margin-top:4px;'>✓ Key applied — Gemini ready</div>", unsafe_allow_html=True)
-    elif backend == "gemini":
-        st.markdown("<div style='font-size:0.75rem; color:#ef4444; margin-top:4px;'>⚠ Enter key and click Apply to use Gemini</div>", unsafe_allow_html=True)
-    else:
-        st.markdown("<div style='font-size:0.75rem; color:#64748b; margin-top:4px;'>Optional — needed only for Gemini backend</div>", unsafe_allow_html=True)
-
-    # keep env in sync with applied key across reruns
-    if applied_key:
-        os.environ["GEMINI_API_KEY"] = applied_key
-
+    # ── Gemini-only section ───────────────────────────────────────────────────
     if backend == "gemini":
+        st.markdown("<p style='font-size:0.7rem;font-weight:700;letter-spacing:.1em;"
+                    "text-transform:uppercase;color:#64748b;margin:14px 0 6px;'>Gemini API Key</p>",
+                    unsafe_allow_html=True)
+
+        api_key_input = st.text_input(
+            "Paste your key",
+            type="password",
+            placeholder="Paste your Gemini API key…",
+            key="gemini_api_key_input",
+            help="Get a free key at aistudio.google.com/app/apikey",
+        )
+
+        applied_key = st.session_state.get("applied_gemini_key", "")
+
+        if st.button("✅ Apply Key", use_container_width=True, key="apply_key_btn"):
+            if api_key_input:
+                clean_key = "".join(c for c in api_key_input if c.isprintable()).strip()
+                os.environ["GEMINI_API_KEY"] = clean_key
+                st.session_state["applied_gemini_key"] = clean_key
+                st.session_state.pop("model_select", None)
+                for k in ("agent", "agent_key"):
+                    st.session_state.pop(k, None)
+                applied_key = clean_key
+                st.rerun()
+            else:
+                st.warning("Paste your API key above first.")
+
+        if applied_key:
+            st.success("Key applied — ready to chat")
+        else:
+            st.info("Enter key and click Apply")
+
+        # keep env in sync across reruns
+        if applied_key:
+            os.environ["GEMINI_API_KEY"] = applied_key
+
+        st.markdown("<p style='font-size:0.7rem;font-weight:700;letter-spacing:.1em;"
+                    "text-transform:uppercase;color:#64748b;margin:12px 0 6px;'>Model</p>",
+                    unsafe_allow_html=True)
         gemini_model = st.selectbox(
             "Model",
             options=[
+                "gemini-3.8-flash",
                 "gemini-2.0-flash",
                 "gemini-2.0-flash-exp",
                 "gemini-2.0-flash-lite",
                 "gemini-1.5-flash",
                 "gemini-1.5-flash-latest",
-                "gemini-1.5-flash-8b",
                 "gemini-1.5-pro",
-                "gemini-1.5-pro-latest",
             ],
             key="model_select",
             label_visibility="collapsed",
         )
         os.environ["GEMINI_MODEL"] = gemini_model
-
-    os.environ["SERVICEMATE_LLM"] = backend
+    else:
+        # clear any stale applied key state when switching to mock
+        applied_key = st.session_state.get("applied_gemini_key", "")
 
     st.divider()
+
+    # ── Action buttons ────────────────────────────────────────────────────────
     c1, c2 = st.columns(2)
     with c1:
         if st.button("🔄 New chat", use_container_width=True):
@@ -449,9 +408,8 @@ with st.sidebar:
                 st.session_state.pop(k, None)
             st.rerun()
     with c2:
-        if st.button("🗑️ Reset DB", use_container_width=True,
-                     help="Wipe and reseed all data"):
-            from servicemate.db.database import get_conn, reset_db, seed
+        if st.button("🗑️ Reset DB", use_container_width=True):
+            from servicemate.db.database import reset_db, seed
             reset_db(_get_db_conn()); seed(_get_db_conn())
             st.cache_resource.clear()
             for k in ("agent", "agent_key", "history"):
@@ -459,12 +417,13 @@ with st.sidebar:
             st.rerun()
 
     st.divider()
+
+    # ── Footer ────────────────────────────────────────────────────────────────
     st.markdown("""
-    <div style='font-size:0.72rem; color:#475569; line-height:1.6;'>
-      <b style='color:#94a3b8;'>Group 110 · V03</b><br>
-      AIMLCZG521 · Group Assignment 1<br><br>
-      Aarav &amp; Diya share <b>ACC-100</b>.<br>
-      Private facts are never visible across members.
+    <div style='font-size:0.7rem; color:#475569; line-height:1.7; text-align:center;'>
+      Group 110 &nbsp;·&nbsp; AIMLCZG521<br>
+      Aarav &amp; Diya share <b style='color:#94a3b8;'>ACC-100</b><br>
+      Private facts hidden across members
     </div>
     """, unsafe_allow_html=True)
 
