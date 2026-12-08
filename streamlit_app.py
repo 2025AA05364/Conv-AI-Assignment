@@ -379,17 +379,19 @@ with st.sidebar:
         st.markdown("<p style='font-size:0.7rem;font-weight:700;letter-spacing:.1em;"
                     "text-transform:uppercase;color:#64748b;margin:12px 0 6px;'>Model</p>",
                     unsafe_allow_html=True)
+        _GEMINI_MODELS = [
+            "gemini-3.8-flash",
+            "gemini-2.0-flash-lite",
+            "gemini-1.5-flash",
+            "gemini-1.5-flash-latest",
+            "gemini-1.5-pro",
+        ]
+        # reset stale session value if model is no longer in options
+        if st.session_state.get("model_select") not in _GEMINI_MODELS:
+            st.session_state.pop("model_select", None)
         gemini_model = st.selectbox(
             "Model",
-            options=[
-                "gemini-3.8-flash",
-                "gemini-2.0-flash",
-                "gemini-2.0-flash-exp",
-                "gemini-2.0-flash-lite",
-                "gemini-1.5-flash",
-                "gemini-1.5-flash-latest",
-                "gemini-1.5-pro",
-            ],
+            options=_GEMINI_MODELS,
             key="model_select",
             label_visibility="collapsed",
         )
