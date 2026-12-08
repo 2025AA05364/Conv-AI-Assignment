@@ -15,6 +15,7 @@ import json
 import os
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 
@@ -56,8 +57,9 @@ class GeminiLLM(BaseLLM):
 
     def __init__(self, model: str | None = None, api_key: str | None = None):
         self.name = model or CONFIG.gemini_model
-        # Read from live env at instantiation so a key set after module import works.
-        self._key = api_key or os.environ.get("GEMINI_API_KEY") or CONFIG.gemini_api_key
+        raw = api_key or os.environ.get("GEMINI_API_KEY") or CONFIG.gemini_api_key
+        # Strip whitespace/control chars that break URL construction (copy-paste artefact)
+        self._key = "".join(c for c in (raw or "") if c.isprintable()).strip()
         if not self._key:
             raise ValueError("GEMINI_API_KEY is not set. Add it to your .env file.")
 
@@ -91,7 +93,7 @@ class GeminiLLM(BaseLLM):
         if purpose in {"nlu", "react"}:
             payload["generationConfig"]["responseMimeType"] = "application/json"
 
-        url = f"{self._BASE}/{self.name}:generateContent?key={self._key}"
+        url = f"{self._BASE}/{self.name}:generateContent?key={urllib.parse.quote(self._key, safe='')}"
         data = json.dumps(payload).encode()
         req = urllib.request.Request(
             url, data=data, headers={"Content-Type": "application/json"}

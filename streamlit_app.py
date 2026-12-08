@@ -393,8 +393,9 @@ with st.sidebar:
 
     if st.button("Apply Key", use_container_width=True, key="apply_key_btn"):
         if api_key_input:
-            os.environ["GEMINI_API_KEY"] = api_key_input
-            st.session_state["applied_gemini_key"] = api_key_input
+            clean_key = "".join(c for c in api_key_input if c.isprintable()).strip()
+            os.environ["GEMINI_API_KEY"] = clean_key
+            st.session_state["applied_gemini_key"] = clean_key
             # force agent recreation with new key
             for k in ("agent", "agent_key"):
                 st.session_state.pop(k, None)
