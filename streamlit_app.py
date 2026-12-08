@@ -237,15 +237,24 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
     background-color: #1e293b !important;
     border-color: #334155 !important;
 }
+/* arrow icon — explicitly bright so it shows on dark bg */
 [data-testid="stSidebar"] [data-baseweb="select"] svg,
-[data-testid="stSidebar"] [data-baseweb="input"] svg {
-    fill: #94a3b8 !important;
-    color: #94a3b8 !important;
+[data-testid="stSidebar"] [data-baseweb="select"] svg *,
+[data-testid="stSidebar"] [data-baseweb="select"] svg path,
+[data-testid="stSidebar"] [data-baseweb="select"] svg polyline {
+    fill: #cbd5e1 !important;
+    stroke: #cbd5e1 !important;
+    color: #cbd5e1 !important;
 }
 [data-testid="stSidebar"] [data-baseweb="input"] > div {
     background: #1e293b !important;
     background-color: #1e293b !important;
     border-color: #334155 !important;
+}
+[data-testid="stSidebar"] [data-baseweb="input"] svg,
+[data-testid="stSidebar"] [data-baseweb="input"] svg * {
+    fill: #cbd5e1 !important;
+    stroke: #cbd5e1 !important;
 }
 /* date picker — target all wrappers and the native input */
 [data-testid="stSidebar"] [data-testid="stDateInput"] input,
