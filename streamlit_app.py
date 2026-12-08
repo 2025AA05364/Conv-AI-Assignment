@@ -306,7 +306,8 @@ def _member_name(conn, member_id: str) -> str:
 
 def _get_or_create_agent(member_id: str, session_date: str, backend: str):
     api_key = os.environ.get("GEMINI_API_KEY", "")
-    key = f"{member_id}|{session_date}|{backend}|{api_key}"
+    model   = os.environ.get("GEMINI_MODEL", "gemini-2.0-flash")
+    key = f"{member_id}|{session_date}|{backend}|{api_key}|{model}"
     if st.session_state.get("agent_key") != key:
         from servicemate.app import start_session
         try:
@@ -396,10 +397,11 @@ with st.sidebar:
             clean_key = "".join(c for c in api_key_input if c.isprintable()).strip()
             os.environ["GEMINI_API_KEY"] = clean_key
             st.session_state["applied_gemini_key"] = clean_key
-            # force agent recreation with new key
+            # reset stale model selection and force agent recreation
+            st.session_state.pop("model_select", None)
             for k in ("agent", "agent_key"):
                 st.session_state.pop(k, None)
-            applied_key = api_key_input
+            applied_key = clean_key
             st.rerun()
         else:
             st.warning("Paste your API key first.")
