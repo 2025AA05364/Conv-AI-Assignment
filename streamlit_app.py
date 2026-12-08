@@ -21,6 +21,11 @@ SRC  = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
+# ── hardcoded credentials ────────────────────────────────────────────────────
+os.environ.setdefault("GEMINI_API_KEY", "AQ.Ab8RN6KKv6ClZaE4MpUZSL6aB6W_0Y2SufoOQmzUNT4RE9JTYQ")
+os.environ.setdefault("GEMINI_MODEL",   "gemini-1.5-flash")
+os.environ.setdefault("SERVICEMATE_LLM", "gemini")
+
 import streamlit as st
 
 # ── page config (must be first Streamlit call) ───────────────────────────────
