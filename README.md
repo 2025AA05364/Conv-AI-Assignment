@@ -32,14 +32,35 @@ cp .env.example .env                        # adjust if using Ollama
 ### Backends
 - **mock** (default, no model needed): a deterministic rule-based brain so the
   whole system runs offline and tests are reproducible.
-- **ollama** (real LLM): install Ollama, then `ollama pull llama3.1:8b`, set
-  `SERVICEMATE_LLM=ollama` in `.env` (or `--backend ollama`).
+- **ollama** (real LLM): install [Ollama](https://ollama.com), pull the models,
+  then set `SERVICEMATE_LLM=ollama` in `.env` (or pass `--backend ollama`):
+  ```bash
+  ollama pull llama3.1:8b          # primary model (OLLAMA_MODEL)
+  ollama pull qwen2.5:7b           # alt model for Task 5 comparison (OLLAMA_MODEL_ALT)
+  ollama serve                     # start the Ollama server (keep running)
+  ```
+  The `.env` defaults already reference these identifiers; change them to any
+  model you have pulled.
 
 ## Run
+
+### Browser chat UI (recommended for demos)
 ```bash
-# interactive chat (Aarav = MEM-1, Diya = MEM-2 share account ACC-100)
+python -m servicemate --web                 # opens at http://localhost:8000
+python -m servicemate --web --port 8080     # custom port
+```
+The UI lets you pick a member (Aarav / Diya), set the session date, and chat. Use it
+to capture screenshots for the report appendix.
+
+### CLI chat
+```bash
+# Aarav = MEM-1, Diya = MEM-2, both share account ACC-100
 python -m servicemate --member MEM-1 --date 2026-01-12
 python -m servicemate --member MEM-2 --date 2026-01-20 --backend ollama
+
+# switch system prompt version (Task 2a comparison)
+python -m servicemate --member MEM-1 --date 2026-01-12 --prompt v1
+python -m servicemate --member MEM-1 --date 2026-01-12 --prompt v2   # default
 
 python -m servicemate --reset               # reset + reseed synthetic DB
 ```
@@ -94,3 +115,9 @@ docs/               architecture + report outline
 ## Synthetic data only
 All customers, rooms and bookings are made up. No real personal data. Personal
 free-text is redacted before it reaches the log.
+
+## Tested on
+Python 3.11 – 3.14. Core runtime: **standard library only** (sqlite3, urllib,
+json, argparse, http.server). Tests require `pytest>=8.0`; token counting uses a
+built-in heuristic unless `tiktoken` is also installed. Developed and tested on
+BITS Prayogshala (Linux VM) and macOS.
