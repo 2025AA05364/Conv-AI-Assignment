@@ -232,11 +232,18 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
     background-color: #1e293b !important;
     border-color: #334155 !important;
 }
-/* date picker input wrapper */
-[data-testid="stSidebar"] [data-testid="stDateInput"] input {
+/* date picker — target all wrappers and the native input */
+[data-testid="stSidebar"] [data-testid="stDateInput"] input,
+[data-testid="stSidebar"] [data-testid="stDateInput"] div,
+[data-testid="stSidebar"] [data-baseweb="base-input"],
+[data-testid="stSidebar"] [data-baseweb="base-input"] > div,
+[data-testid="stSidebar"] [data-baseweb="input"],
+[data-testid="stSidebar"] [data-baseweb="input"] input {
     background-color: #1e293b !important;
     color: #f1f5f9 !important;
+    border-color: #334155 !important;
 }
+[data-testid="stSidebar"] [data-baseweb="base-input"] svg { fill: #94a3b8 !important; }
 
 [data-testid="stSidebar"] .stButton button {
     background: #1e293b !important;
