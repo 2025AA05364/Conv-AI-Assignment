@@ -100,7 +100,7 @@ class GeminiLLM(BaseLLM):
         )
         t0 = time.perf_counter()
         try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
+            with urllib.request.urlopen(req, timeout=90) as resp:
                 body = json.loads(resp.read().decode())
         except urllib.error.HTTPError as e:
             err_body = e.read().decode(errors="replace")

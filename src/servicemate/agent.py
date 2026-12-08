@@ -223,7 +223,9 @@ class Agent:
             detail = resp.raw.get("detail") or resp.raw.get("error") or "API error"
             self.log.lifecycle(session_id=s.session_id, turn=s.turn, step="plan.llm_error",
                                detail={"error": detail})
-            return Step(final=f"⚠️ Gemini API error — {detail}. Please check your API key in the sidebar.")
+            hint = ("Please try again." if "timed out" in str(detail).lower()
+                    else "Please check your API key in the sidebar.")
+            return Step(final=f"⚠️ Gemini API error — {detail}. {hint}")
         try:
             obj = parse_json(resp.text)
             step, errs = validate_step(obj, self.tool_names | {"__recall__", "__save_pref__", "__forget__"})
