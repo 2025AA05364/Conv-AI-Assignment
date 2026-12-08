@@ -27,7 +27,7 @@ st.set_page_config(
 # ── CSS ───────────────────────────────────────────────────────────────────────
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap');
 
 /* ── global reset ── */
 html, body, [class*="css"] {
@@ -46,7 +46,7 @@ html, body, [class*="css"] {
 
 /* ── app header ── */
 .app-header {
-    background: #0d1b2e;
+    background: linear-gradient(135deg, #0d1b2e 0%, #0a1628 100%);
     border: 1px solid #1a2f4a;
     border-left: 3px solid #2d7dd2;
     border-radius: 10px;
@@ -55,6 +55,7 @@ html, body, [class*="css"] {
     display: flex;
     align-items: center;
     gap: 14px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
 }
 .app-header-icon {
     font-size: 1.4rem;
@@ -80,80 +81,115 @@ html, body, [class*="css"] {
 }
 .session-badge strong { color: #c0d4ea; font-weight: 600; }
 
-/* ── chat window ── */
-.chat-window {
-    background: #060d1a;
-    border-radius: 10px;
-    padding: 20px 18px;
-    min-height: 480px;
-    max-height: 480px;
-    overflow-y: auto;
-    border: 1px solid #1a2f4a;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    scroll-behavior: smooth;
-}
-.chat-window::-webkit-scrollbar { width: 4px; }
-.chat-window::-webkit-scrollbar-track { background: transparent; }
-.chat-window::-webkit-scrollbar-thumb { background: #1a2f4a; border-radius: 2px; }
-
 /* ── welcome card ── */
 .welcome-card {
-    background: #0d1b2e;
+    background: linear-gradient(135deg, #0d1b2e 0%, #0a1628 100%);
     border: 1px solid #1a2f4a;
-    border-radius: 12px;
-    padding: 28px 24px;
+    border-radius: 16px;
+    padding: 32px 28px;
     text-align: center;
-    margin: auto;
-    max-width: 420px;
+    max-width: 440px;
     width: 100%;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(45,125,210,0.1);
 }
-.welcome-card .wc-icon { font-size: 2.2rem; margin-bottom: 12px; display: block; }
-.welcome-card h3 { color: #f0f4f8; margin: 0 0 8px 0; font-size: 1.1rem; font-weight: 600; }
-.welcome-card p { margin: 0 0 16px 0; font-size: 0.85rem; color: #8099b3; line-height: 1.6; }
+.welcome-card .wc-icon { font-size: 2.6rem; margin-bottom: 14px; display: block; }
+.welcome-card h3 { color: #f0f4f8; margin: 0 0 8px 0; font-size: 1.2rem; font-weight: 600; letter-spacing: -0.3px; }
+.welcome-card p { margin: 0 0 20px 0; font-size: 0.875rem; color: #8099b3; line-height: 1.65; }
 .welcome-feat {
-    display: flex; align-items: center; gap: 10px;
-    background: #0a1628; border: 1px solid #1a2f4a;
-    border-radius: 8px; padding: 9px 14px;
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(10,22,40,0.8); border: 1px solid #1a2f4a;
+    border-radius: 10px; padding: 11px 16px;
     margin-bottom: 8px; text-align: left;
+    transition: border-color 0.2s, transform 0.1s;
 }
-.welcome-feat .feat-icon { font-size: 1rem; flex-shrink: 0; }
-.welcome-feat .feat-text { font-size: 0.82rem; color: #8099b3; }
+.welcome-feat:hover { border-color: #2d7dd2; transform: translateX(2px); }
+.welcome-feat .feat-icon { font-size: 1.1rem; flex-shrink: 0; }
+.welcome-feat .feat-text { font-size: 0.84rem; color: #8099b3; line-height: 1.4; }
 .welcome-feat .feat-text strong { color: #c0d4ea; font-weight: 500; }
 
-/* ── message rows ── */
-.msg-user { display: flex; justify-content: flex-end; align-items: flex-end; gap: 8px; }
-.msg-bot  { display: flex; justify-content: flex-start; align-items: flex-end; gap: 8px; }
+/* extra bottom padding so pinned chat input doesn't cover last message */
+.block-container { padding-bottom: 80px !important; }
 
-.avatar {
-    width: 30px; height: 30px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 0.68rem; font-weight: 700; flex-shrink: 0;
-    letter-spacing: -0.5px;
+/* ── native chat message bubbles ── */
+[data-testid="stChatMessage"] {
+    padding: 4px 8px !important;
+    background: transparent !important;
+    border: none !important;
 }
-.avatar-user { background: #1a56db; color: #fff; }
-.avatar-bot  { background: #122338; border: 1px solid #1a2f4a; color: #4a9fe8; }
+/* Default (assistant) message content */
+[data-testid="stChatMessageContent"] {
+    background: #0d1b2e !important;
+    border: 1px solid #1a2f4a !important;
+    border-radius: 14px !important;
+    border-bottom-left-radius: 4px !important;
+    padding: 11px 15px !important;
+    font-size: 0.875rem !important;
+    color: #dce6f0 !important;
+    line-height: 1.65 !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2) !important;
+}
+/* User message override */
+[data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]) [data-testid="stChatMessageContent"] {
+    background: linear-gradient(135deg, #1a56db 0%, #2563eb 100%) !important;
+    border-color: transparent !important;
+    color: #fff !important;
+    border-bottom-left-radius: 14px !important;
+    border-bottom-right-radius: 4px !important;
+    box-shadow: 0 3px 14px rgba(26,86,219,0.35) !important;
+}
+/* Keep markdown backgrounds transparent inside bubbles */
+[data-testid="stChatMessageContent"] .stMarkdown,
+[data-testid="stChatMessageContent"] .stMarkdown p {
+    background: transparent !important;
+    color: inherit !important;
+    margin-bottom: 0 !important;
+}
+/* Avatar icon circles */
+[data-testid="chatAvatarIcon-assistant"] {
+    background: #122338 !important;
+    border: 1px solid #2d7dd2 !important;
+    border-radius: 50% !important;
+    color: #4a9fe8 !important;
+}
+[data-testid="chatAvatarIcon-user"] {
+    background: linear-gradient(135deg, #1a56db, #2563eb) !important;
+    border: 1px solid #3b82f6 !important;
+    border-radius: 50% !important;
+    color: #fff !important;
+}
 
-.bubble {
-    max-width: 74%;
-    padding: 10px 15px;
-    border-radius: 14px;
-    font-size: 0.875rem;
-    line-height: 1.6;
-    word-wrap: break-word;
+/* ── chat input (st.chat_input) ── */
+[data-testid="stChatInputContainer"] {
+    background: #0d1b2e !important;
+    border: 1px solid #1a2f4a !important;
+    border-radius: 12px !important;
+    padding: 2px 6px !important;
+    margin-top: 8px !important;
+    transition: border-color 0.2s, box-shadow 0.2s !important;
 }
-.bubble-user {
-    background: linear-gradient(135deg, #1a56db 0%, #2563eb 100%);
-    color: #fff;
-    border-bottom-right-radius: 4px;
-    box-shadow: 0 2px 8px rgba(26,86,219,0.3);
+[data-testid="stChatInputContainer"]:focus-within {
+    border-color: #2d7dd2 !important;
+    box-shadow: 0 0 0 3px rgba(45,125,210,0.12) !important;
 }
-.bubble-bot {
-    background: #0d1b2e;
-    color: #dce6f0;
-    border: 1px solid #1a2f4a;
-    border-bottom-left-radius: 4px;
+[data-testid="stChatInputContainer"] textarea {
+    background: transparent !important;
+    color: #f0f4f8 !important;
+    font-size: 0.875rem !important;
+    caret-color: #2d7dd2 !important;
+    font-family: 'Inter', sans-serif !important;
+}
+[data-testid="stChatInputContainer"] textarea::placeholder {
+    color: #3d556e !important;
+}
+[data-testid="stChatInputContainer"] button {
+    background: #2d7dd2 !important;
+    border-radius: 8px !important;
+    color: #fff !important;
+    border: none !important;
+    transition: background 0.15s !important;
+}
+[data-testid="stChatInputContainer"] button:hover {
+    background: #4a9fe8 !important;
 }
 
 /* ── suggestion chip buttons ── */
@@ -171,36 +207,7 @@ html, body, [class*="css"] {
     border-color: #2d7dd2 !important;
     color: #4a9fe8 !important;
     background: #0d1b2e !important;
-}
-
-/* ── chat input form ── */
-[data-testid="stForm"] {
-    background: #0d1b2e !important;
-    border: 1px solid #1a2f4a !important;
-    border-radius: 10px !important;
-    padding: 4px 4px 4px 0 !important;
-    margin-top: 10px !important;
-}
-[data-testid="stForm"] input[type="text"] {
-    background: transparent !important;
-    color: #f0f4f8 !important;
-    border: none !important;
-    font-size: 0.875rem !important;
-}
-[data-testid="stForm"] input[type="text"]::placeholder { color: #3d556e !important; }
-[data-testid="stForm"] input[type="text"]:focus { box-shadow: none !important; }
-
-/* ── submit / primary button ── */
-button[kind="primaryFormSubmit"], button[kind="primary"] {
-    background: #2d7dd2 !important;
-    border: none !important;
-    border-radius: 8px !important;
-    color: #fff !important;
-    font-weight: 600 !important;
-    transition: background 0.15s !important;
-}
-button[kind="primaryFormSubmit"]:hover, button[kind="primary"]:hover {
-    background: #4a9fe8 !important;
+    transform: translateY(-1px) !important;
 }
 
 /* ── panel cards ── */
@@ -258,7 +265,6 @@ button[kind="primaryFormSubmit"]:hover, button[kind="primary"]:hover {
 [data-testid="stSidebar"] label,
 [data-testid="stSidebar"] div { color: #8099b3 !important; }
 [data-testid="stSidebar"] hr { border-color: #1a2f4a !important; opacity: 1 !important; }
-
 [data-testid="stSidebar"] .stButton > button {
     background: #0a1628 !important;
     color: #8099b3 !important;
@@ -273,8 +279,6 @@ button[kind="primaryFormSubmit"]:hover, button[kind="primary"]:hover {
     border-color: #2d7dd2 !important;
     color: #4a9fe8 !important;
 }
-
-/* ── sidebar success/info/warning overrides ── */
 [data-testid="stSidebar"] .stAlert { border-radius: 7px !important; font-size: 0.78rem !important; }
 </style>
 """, unsafe_allow_html=True)
@@ -532,7 +536,6 @@ with st.sidebar:
 agent       = _get_or_create_agent(member_id, session_date, backend)
 conn        = _get_db_conn()
 member_name = _member_name(conn, member_id)
-initials    = "".join(w[0] for w in member_name.split()[:2]).upper()
 backend_label = (
     "Mock" if backend == "mock"
     else f"Groq · {os.environ.get('GROQ_MODEL', '')}" if backend == "groq"
@@ -559,10 +562,10 @@ chat_col, panel_col = st.columns([3, 1], gap="large")
 with chat_col:
     history: list[dict] = st.session_state.get("history", [])
 
-    # chat window
+    # ── welcome screen ────────────────────────────────────────────────────────
     if not history:
         st.markdown(
-            "<div class='chat-window' style='justify-content:center;align-items:center;'>"
+            "<div style='padding:40px 0;display:flex;align-items:center;justify-content:center;'>"
             "<div class='welcome-card'>"
             "<span class='wc-icon'>🏢</span>"
             f"<h3>Hello, {member_name}!</h3>"
@@ -577,69 +580,25 @@ with chat_col:
             unsafe_allow_html=True,
         )
     else:
-        msgs_html = ""
+        # ── messages stack naturally — no fixed-height box ────────────────────
         for msg in history:
-            if msg["role"] == "user":
-                msgs_html += (
-                    "<div class='msg-user'>"
-                    f"<div class='bubble bubble-user'>{msg['text']}</div>"
-                    f"<div class='avatar avatar-user'>{initials}</div>"
-                    "</div>"
-                )
-            else:
-                bot_text = msg['text'].replace('\n', '<br>')
-                msgs_html += (
-                    "<div class='msg-bot'>"
-                    "<div class='avatar avatar-bot'>SM</div>"
-                    f"<div class='bubble bubble-bot'>{bot_text}</div>"
-                    "</div>"
-                )
-        # typing indicator shown inside chat window while agent is running
+            role = "user" if msg["role"] == "user" else "assistant"
+            with st.chat_message(role, avatar="🏢" if role == "assistant" else "👤"):
+                st.markdown(msg["text"])
+
+        # process pending — spinner shown inline as a chat bubble
         if st.session_state.get("_pending_input"):
-            msgs_html += (
-                "<div class='msg-bot'>"
-                "<div class='avatar avatar-bot'>SM</div>"
-                "<div class='bubble bubble-bot' style='color:#4a6a8a;font-style:italic;'>"
-                "Thinking&nbsp;<span style='letter-spacing:3px;'>···</span>"
-                "</div></div>"
-            )
-        st.markdown("<div class='chat-window'>" + msgs_html + "</div>", unsafe_allow_html=True)
-
-    # input form
-    with st.form("chat_form", clear_on_submit=True):
-        cols = st.columns([10, 1])
-        with cols[0]:
-            user_input = st.text_input(
-                "msg", placeholder="Type a message…  (e.g. Is Kestrel free tomorrow 2–3pm?)",
-                label_visibility="collapsed", key="msg_input",
-            )
-        with cols[1]:
-            submitted = st.form_submit_button("➤", use_container_width=True, type="primary")
-
-    if submitted and user_input.strip():
-        # Guard: key-based backends require a key to be applied first
-        if backend == "gemini" and not st.session_state.get("applied_gemini_key"):
-            st.error("⚠️ Enter your Gemini API key in the sidebar and click **Apply Key** before chatting.")
-        elif backend == "groq" and not st.session_state.get("applied_groq_key"):
-            st.error("⚠️ Enter your Groq API key in the sidebar and click **Apply Key** before chatting.")
-        else:
-            # 1. Show user message immediately
+            pending_text = st.session_state.pop("_pending_input")
+            with st.chat_message("assistant", avatar="🏢"):
+                with st.spinner(""):
+                    reply = agent.handle_turn(pending_text)
+                st.markdown(reply)
             st.session_state.setdefault("history", []).append(
-                {"role": "user", "text": user_input.strip()}
+                {"role": "bot", "text": reply}
             )
-            st.session_state["_pending_input"] = user_input.strip()
             st.rerun()
 
-    # process pending agent call (runs on the rerun AFTER user message is shown)
-    if st.session_state.get("_pending_input"):
-        pending_text = st.session_state.pop("_pending_input")
-        reply = agent.handle_turn(pending_text)
-        st.session_state.setdefault("history", []).append(
-            {"role": "bot", "text": reply}
-        )
-        st.rerun()
-
-    # suggestion chips
+    # ── suggestion chips ──────────────────────────────────────────────────────
     suggestions = [
         ("🔍 Check rooms", "Is any room free on 2026-01-20 from 10:00 to 11:00?"),
         ("📅 Book Kestrel", "Book Kestrel on 2026-01-20 from 10:00 to 11:00"),
@@ -652,9 +611,9 @@ with chat_col:
         with col:
             if st.button(label, key=f"chip_{label}", use_container_width=True):
                 if backend == "gemini" and not st.session_state.get("applied_gemini_key"):
-                    st.error("⚠️ Apply your Gemini API key in the sidebar first.")
+                    st.toast("⚠️ Apply your Gemini API key in the sidebar first.")
                 elif backend == "groq" and not st.session_state.get("applied_groq_key"):
-                    st.error("⚠️ Apply your Groq API key in the sidebar first.")
+                    st.toast("⚠️ Apply your Groq API key in the sidebar first.")
                 else:
                     st.session_state.setdefault("history", []).append(
                         {"role": "user", "text": text}
@@ -734,8 +693,8 @@ with panel_col:
 
     _log = _Path("logs/run.log")
     if _log.exists():
-        _per = _dd(lambda: {"calls": 0, "ptok": 0, "ctok": 0, "lat": 0.0})
-        for _ln in _log.read_text().splitlines():
+        _per = _dd(lambda: {"calls": 0, "ptok": 0, "ctok": 0, "lat": 0.0, "_last": 0})
+        for _i, _ln in enumerate(_log.read_text().splitlines()):
             try:
                 _r = _json.loads(_ln)
             except Exception:
@@ -747,10 +706,11 @@ with panel_col:
             _m["ptok"] += _r.get("prompt_tokens", 0)
             _m["ctok"] += _r.get("completion_tokens", 0)
             _m["lat"]  += _r.get("latency_ms", 0.0)
+            _m["_last"] = _i  # track most-recent line for sort
 
         if _per:
             rows_m = ""
-            for _mod, _d in sorted(_per.items()):
+            for _mod, _d in sorted(_per.items(), key=lambda x: x[1]["_last"], reverse=True):
                 _avg_ms  = _d["lat"] / _d["calls"] if _d["calls"] else 0
                 _tot_tok = _d["ptok"] + _d["ctok"]
                 rows_m += (
@@ -773,3 +733,17 @@ with panel_col:
                 "</div></div>",
                 unsafe_allow_html=True,
             )
+
+
+# ── chat input — top-level so it pins to the bottom of the viewport ───────────
+if prompt := st.chat_input("Type a message…  (e.g. Is Kestrel free tomorrow 2–3pm?)"):
+    if backend == "gemini" and not st.session_state.get("applied_gemini_key"):
+        st.toast("⚠️ Enter your Gemini API key in the sidebar and click Apply Key first.")
+    elif backend == "groq" and not st.session_state.get("applied_groq_key"):
+        st.toast("⚠️ Enter your Groq API key in the sidebar and click Apply Key first.")
+    else:
+        st.session_state.setdefault("history", []).append(
+            {"role": "user", "text": prompt}
+        )
+        st.session_state["_pending_input"] = prompt
+        st.rerun()
