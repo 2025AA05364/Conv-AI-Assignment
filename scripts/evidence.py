@@ -11,11 +11,17 @@ Capture the console output as screenshots/snippets for the report appendix.
 """
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+
+# Evidence scenarios demonstrate infrastructure features (confirmation gate,
+# error recovery, memory persistence) — these are LLM-independent, so always
+# use the deterministic mock backend for reliable, reproducible output.
+os.environ["SERVICEMATE_LLM"] = "mock"
 
 from servicemate.app import start_session                     # noqa: E402
 from servicemate import pending as pending_store              # noqa: E402
