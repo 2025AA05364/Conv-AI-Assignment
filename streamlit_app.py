@@ -132,8 +132,8 @@ def _memory_snapshot(conn, account_id: str, member_id: str) -> list[dict]:
 
 def _bookings_snapshot(conn, member_id: str) -> list[dict]:
     rows = conn.execute(
-        """SELECT booking_id, room_id, booking_date, start_time, end_time, status
-           FROM bookings WHERE member_id=? ORDER BY booking_date DESC LIMIT 10""",
+        """SELECT booking_id, room_id, date, start, end, status
+           FROM bookings WHERE member_id=? ORDER BY date DESC LIMIT 10""",
         (member_id,),
     ).fetchall()
     return [dict(r) for r in rows]
@@ -324,8 +324,8 @@ with state_col:
             for b in bookings:
                 status_icon = "✅" if b["status"] == "booked" else "❌"
                 st.markdown(
-                    f"{status_icon} **{b['room_id']}** · {b['booking_date']}  \n"
-                    f"{b['start_time']}–{b['end_time']}  \n"
+                    f"{status_icon} **{b['room_id']}** · {b['date']}  \n"
+                    f"{b['start']}–{b['end']}  \n"
                     f"<small>{b['booking_id']}</small>",
                     unsafe_allow_html=True,
                 )
