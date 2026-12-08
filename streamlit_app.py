@@ -238,11 +238,11 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
     border-left: none !important;
     border: none !important;
 }
-/* arrow SVG — bright so it's visible on dark bg */
+/* arrow SVG — dark so it's visible on the light-ish input bg */
 [data-testid="stSidebar"] [data-baseweb="select"] svg,
 [data-testid="stSidebar"] [data-baseweb="select"] svg * {
-    fill: #cbd5e1 !important;
-    stroke: #cbd5e1 !important;
+    fill: #0f172a !important;
+    stroke: #0f172a !important;
     background: transparent !important;
     background-color: transparent !important;
 }
