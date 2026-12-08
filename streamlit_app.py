@@ -214,6 +214,30 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
 [data-testid="stSidebar"] .stDateInput label,
 [data-testid="stSidebar"] .stTextInput label { color: #94a3b8 !important; font-size: 0.78rem !important; }
 [data-testid="stSidebar"] hr { border-color: #1e293b !important; }
+
+/* input / text-area backgrounds */
+[data-testid="stSidebar"] input,
+[data-testid="stSidebar"] textarea {
+    background-color: #1e293b !important;
+    color: #f1f5f9 !important;
+    border: 1px solid #334155 !important;
+    border-radius: 6px !important;
+}
+[data-testid="stSidebar"] input::placeholder,
+[data-testid="stSidebar"] textarea::placeholder { color: #64748b !important; }
+
+/* selectbox / dropdown widget background */
+[data-testid="stSidebar"] [data-baseweb="select"] > div:first-child,
+[data-testid="stSidebar"] [data-baseweb="input"] > div {
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
+}
+/* date picker input wrapper */
+[data-testid="stSidebar"] [data-testid="stDateInput"] input {
+    background-color: #1e293b !important;
+    color: #f1f5f9 !important;
+}
+
 [data-testid="stSidebar"] .stButton button {
     background: #1e293b !important;
     border: 1px solid #334155 !important;
