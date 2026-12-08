@@ -2,16 +2,20 @@
 
 Reads logs/run.log, aggregates per model: #LLM calls, prompt/completion tokens,
 mean latency. Projects a monthly cost from an assumed, stated workload and a
-price per 1M tokens (set per model; local models default to 0 → report compute
-time instead, or pass hosted prices to compare "what if we used X").
+price per 1M tokens (set per model; free-tier/local models default to 0).
 
 To compare two models, run the scenarios under each backend first, e.g.:
-  SERVICEMATE_LLM=mock   python scripts/run_scenarios.py
-  SERVICEMATE_LLM=ollama OLLAMA_MODEL=llama3.1:8b python scripts/run_scenarios.py
-  SERVICEMATE_LLM=ollama OLLAMA_MODEL=qwen2.5:7b python scripts/run_scenarios.py
+  SERVICEMATE_LLM=gemini GEMINI_MODEL=gemini-1.5-flash      python scripts/run_scenarios.py
+  SERVICEMATE_LLM=gemini GEMINI_MODEL=gemini-1.5-flash-8b   python scripts/run_scenarios.py
 (each appends to the same log with its model name), then:
-  python scripts/model_cost.py --conversations-per-day 500 --turns-per-conversation 6 \
-      --price llama3.1:8b=0 --price qwen2.5:7b=0 --price gpt-4o-mini=0.60
+  python scripts/model_cost.py --conversations-per-day 500 --turns-per-conversation 6 \\
+      --price gemini-1.5-flash=0.075 --price gemini-1.5-flash-8b=0.0375
+
+Gemini pay-as-you-go prices (USD/1M tokens, as of Dec 2025, <=128K context):
+  gemini-1.5-flash      input $0.075   output $0.30
+  gemini-1.5-flash-8b   input $0.0375  output $0.15
+  gemini-1.5-pro        input $1.25    output $5.00
+Free tier (default): 0 cost — report latency/quality instead.
 """
 from __future__ import annotations
 
