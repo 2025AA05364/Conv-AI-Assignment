@@ -12,7 +12,7 @@ SRC  = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-os.environ.setdefault("GEMINI_MODEL",    "gemini-3.8-flash")
+os.environ.setdefault("GEMINI_MODEL",    "gemini-3.5-flash-lite")
 os.environ.setdefault("SERVICEMATE_LLM", "mock")
 
 import streamlit as st
@@ -257,7 +257,7 @@ def _member_name(conn, member_id: str) -> str:
 
 def _get_or_create_agent(member_id: str, session_date: str, backend: str):
     api_key = os.environ.get("GEMINI_API_KEY", "")
-    model   = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+    model   = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
     key = f"{member_id}|{session_date}|{backend}|{api_key}|{model}"
     if st.session_state.get("agent_key") != key:
         from servicemate.app import start_session
@@ -380,10 +380,12 @@ with st.sidebar:
                     "text-transform:uppercase;color:#64748b;margin:12px 0 6px;'>Model</p>",
                     unsafe_allow_html=True)
         _GEMINI_MODELS = [
+            "gemini-3.5-flash-lite",
+            "gemini-3.5-flash",
+            "gemini-3.6-flash",
+            "gemini-3.7-flash",
             "gemini-3.8-flash",
-            "gemini-2.0-flash-lite",
             "gemini-1.5-flash",
-            "gemini-1.5-flash-latest",
             "gemini-1.5-pro",
         ]
         # reset stale session value if model is no longer in options

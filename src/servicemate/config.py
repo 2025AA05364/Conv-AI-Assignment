@@ -37,7 +37,7 @@ def _get(name: str, default: str) -> str:
 class Config:
     llm_backend: str = _get("SERVICEMATE_LLM", "mock")
     gemini_api_key: str = _get("GEMINI_API_KEY", "")
-    gemini_model: str = _get("GEMINI_MODEL", "gemini-3.8-flash")
+    gemini_model: str = _get("GEMINI_MODEL", "gemini-3.5-flash-lite")
     gemini_model_alt: str = _get("GEMINI_MODEL_ALT", "gemini-1.5-flash-8b")
     temperature: float = float(_get("LLM_TEMPERATURE", "0.1"))
     max_tokens: int = int(_get("LLM_MAX_TOKENS", "400"))

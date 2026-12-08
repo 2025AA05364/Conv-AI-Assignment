@@ -122,7 +122,11 @@ class GeminiLLM(BaseLLM):
 
         latency = (time.perf_counter() - t0) * 1000
         try:
-            text = body["candidates"][0]["content"]["parts"][0]["text"]
+            parts = body["candidates"][0]["content"]["parts"]
+            text = "".join(p.get("text", "") for p in parts if "thoughtSignature" not in p or p.get("text"))
+            # fall back to first part if the above yields nothing
+            if not text:
+                text = parts[0].get("text", "")
         except (KeyError, IndexError):
             text = ""
         usage = body.get("usageMetadata", {})
