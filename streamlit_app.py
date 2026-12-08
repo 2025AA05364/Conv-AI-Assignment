@@ -377,7 +377,7 @@ with st.sidebar:
         label_visibility="collapsed",
     )
 
-    # ── Gemini API key — always shown so user can enter before switching ──────
+    # ── Gemini API key ────────────────────────────────────────────────────────
     st.markdown("<div style='font-size:0.72rem; font-weight:600; letter-spacing:0.08em; color:#64748b; text-transform:uppercase; margin:12px 0 8px 0;'>Gemini API Key</div>", unsafe_allow_html=True)
 
     api_key_input = st.text_input(
@@ -389,17 +389,34 @@ with st.sidebar:
         help="Get a free key at aistudio.google.com/app/apikey",
     )
 
-    # Apply the key to the environment immediately when it changes
-    if api_key_input:
-        os.environ["GEMINI_API_KEY"] = api_key_input
-        if api_key_input.startswith("AIzaSy"):
-            st.markdown("<div style='font-size:0.75rem; color:#22c55e; margin-top:4px;'>✓ Key set — ready for Gemini</div>", unsafe_allow_html=True)
+    applied_key = st.session_state.get("applied_gemini_key", "")
+
+    if st.button("Apply Key", use_container_width=True, key="apply_key_btn"):
+        if api_key_input:
+            os.environ["GEMINI_API_KEY"] = api_key_input
+            st.session_state["applied_gemini_key"] = api_key_input
+            # force agent recreation with new key
+            for k in ("agent", "agent_key"):
+                st.session_state.pop(k, None)
+            applied_key = api_key_input
+            st.rerun()
         else:
-            st.markdown("<div style='font-size:0.75rem; color:#f59e0b; margin-top:4px;'>⚠ Valid keys start with <b>AIzaSy</b></div>", unsafe_allow_html=True)
+            st.warning("Paste your API key first.")
+
+    # status badge
+    if applied_key:
+        if applied_key.startswith("AIzaSy"):
+            st.markdown("<div style='font-size:0.75rem; color:#22c55e; margin-top:4px;'>✓ Key applied — Gemini ready</div>", unsafe_allow_html=True)
+        else:
+            st.markdown("<div style='font-size:0.75rem; color:#f59e0b; margin-top:4px;'>⚠ Key applied but may be invalid (should start with AIzaSy)</div>", unsafe_allow_html=True)
     elif backend == "gemini":
-        st.markdown("<div style='font-size:0.75rem; color:#ef4444; margin-top:4px;'>⚠ Enter your API key to use Gemini</div>", unsafe_allow_html=True)
+        st.markdown("<div style='font-size:0.75rem; color:#ef4444; margin-top:4px;'>⚠ Enter key and click Apply to use Gemini</div>", unsafe_allow_html=True)
     else:
         st.markdown("<div style='font-size:0.75rem; color:#64748b; margin-top:4px;'>Optional — needed only for Gemini backend</div>", unsafe_allow_html=True)
+
+    # keep env in sync with applied key across reruns
+    if applied_key:
+        os.environ["GEMINI_API_KEY"] = applied_key
 
     if backend == "gemini":
         gemini_model = st.selectbox(
@@ -506,13 +523,17 @@ with chat_col:
             submitted = st.form_submit_button("➤", use_container_width=True, type="primary")
 
     if submitted and user_input.strip():
-        with st.spinner(""):
-            reply = agent.handle_turn(user_input.strip())
-        st.session_state.setdefault("history", []).extend([
-            {"role": "user", "text": user_input.strip()},
-            {"role": "bot",  "text": reply},
-        ])
-        st.rerun()
+        # Guard: Gemini selected but no valid key applied yet
+        if backend == "gemini" and not st.session_state.get("applied_gemini_key"):
+            st.error("⚠️ Enter your Gemini API key in the sidebar and click **Apply Key** before chatting.")
+        else:
+            with st.spinner("Thinking…"):
+                reply = agent.handle_turn(user_input.strip())
+            st.session_state.setdefault("history", []).extend([
+                {"role": "user", "text": user_input.strip()},
+                {"role": "bot",  "text": reply},
+            ])
+            st.rerun()
 
     # suggestion chips
     suggestions = [
@@ -526,13 +547,16 @@ with chat_col:
     for col, (label, text) in zip(chip_cols, suggestions):
         with col:
             if st.button(label, key=f"chip_{label}", use_container_width=True):
-                with st.spinner(""):
-                    reply = agent.handle_turn(text)
-                st.session_state.setdefault("history", []).extend([
-                    {"role": "user", "text": text},
-                    {"role": "bot",  "text": reply},
-                ])
-                st.rerun()
+                if backend == "gemini" and not st.session_state.get("applied_gemini_key"):
+                    st.error("⚠️ Apply your Gemini API key in the sidebar first.")
+                else:
+                    with st.spinner("Thinking…"):
+                        reply = agent.handle_turn(text)
+                    st.session_state.setdefault("history", []).extend([
+                        {"role": "user", "text": text},
+                        {"role": "bot",  "text": reply},
+                    ])
+                    st.rerun()
 
 
 # ── right panel ───────────────────────────────────────────────────────────────
