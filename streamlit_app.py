@@ -27,217 +27,255 @@ st.set_page_config(
 # ── CSS ───────────────────────────────────────────────────────────────────────
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
 
-html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
-
-/* ── hide default streamlit chrome ── */
+/* ── global reset ── */
+html, body, [class*="css"] {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #060d1a;
+    color: #f0f4f8;
+}
 #MainMenu, footer, header { visibility: hidden; }
-.block-container { padding-top: 1rem !important; padding-bottom: 1rem !important; }
+.block-container { padding-top: 1rem !important; padding-bottom: 0.5rem !important; max-width: 100% !important; }
+
+/* ── custom scrollbar ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: #060d1a; }
+::-webkit-scrollbar-thumb { background: #1a2f4a; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #2d4a6e; }
 
 /* ── app header ── */
 .app-header {
-    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-    border-radius: 16px;
-    padding: 20px 28px;
-    margin-bottom: 20px;
+    background: #0d1b2e;
+    border: 1px solid #1a2f4a;
+    border-left: 3px solid #2d7dd2;
+    border-radius: 10px;
+    padding: 14px 22px;
+    margin-bottom: 16px;
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
 }
 .app-header-icon {
-    font-size: 2.4rem;
-    background: rgba(255,255,255,0.12);
-    border-radius: 12px;
-    width: 56px; height: 56px;
+    font-size: 1.4rem;
+    background: #122338;
+    border: 1px solid #1a2f4a;
+    border-radius: 8px;
+    width: 40px; height: 40px;
     display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
 }
-.app-header-title { color: white; font-size: 1.5rem; font-weight: 700; margin: 0; }
-.app-header-sub { color: rgba(255,255,255,0.65); font-size: 0.82rem; margin: 2px 0 0 0; }
+.app-header-title { color: #f0f4f8; font-size: 1.1rem; font-weight: 700; margin: 0; letter-spacing: -0.3px; }
+.app-header-sub { color: #4a6a8a; font-size: 0.75rem; margin: 2px 0 0 0; letter-spacing: 0.01em; }
 .session-badge {
     margin-left: auto;
-    background: rgba(255,255,255,0.1);
-    border: 1px solid rgba(255,255,255,0.2);
-    border-radius: 20px;
-    padding: 6px 14px;
-    color: rgba(255,255,255,0.9);
-    font-size: 0.8rem;
+    background: #0a1628;
+    border: 1px solid #1a2f4a;
+    border-radius: 6px;
+    padding: 6px 12px;
+    color: #8099b3;
+    font-size: 0.75rem;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
+.session-badge strong { color: #c0d4ea; font-weight: 600; }
 
 /* ── chat window ── */
 .chat-window {
-    background: #f8f9fb;
-    border-radius: 16px;
-    padding: 20px;
-    min-height: 460px;
-    max-height: 460px;
+    background: #060d1a;
+    border-radius: 10px;
+    padding: 20px 18px;
+    min-height: 480px;
+    max-height: 480px;
     overflow-y: auto;
-    border: 1px solid #e8eaed;
+    border: 1px solid #1a2f4a;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
     scroll-behavior: smooth;
 }
+.chat-window::-webkit-scrollbar { width: 4px; }
+.chat-window::-webkit-scrollbar-track { background: transparent; }
+.chat-window::-webkit-scrollbar-thumb { background: #1a2f4a; border-radius: 2px; }
 
 /* ── welcome card ── */
 .welcome-card {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border-radius: 14px;
-    padding: 20px;
-    color: white;
+    background: #0d1b2e;
+    border: 1px solid #1a2f4a;
+    border-radius: 12px;
+    padding: 28px 24px;
     text-align: center;
-    margin: auto 0;
+    margin: auto;
+    max-width: 420px;
+    width: 100%;
 }
-.welcome-card h3 { margin: 0 0 8px 0; font-size: 1.1rem; }
-.welcome-card p  { margin: 0; font-size: 0.85rem; opacity: 0.9; }
+.welcome-card .wc-icon { font-size: 2.2rem; margin-bottom: 12px; display: block; }
+.welcome-card h3 { color: #f0f4f8; margin: 0 0 8px 0; font-size: 1.1rem; font-weight: 600; }
+.welcome-card p { margin: 0 0 16px 0; font-size: 0.85rem; color: #8099b3; line-height: 1.6; }
+.welcome-feat {
+    display: flex; align-items: center; gap: 10px;
+    background: #0a1628; border: 1px solid #1a2f4a;
+    border-radius: 8px; padding: 9px 14px;
+    margin-bottom: 8px; text-align: left;
+}
+.welcome-feat .feat-icon { font-size: 1rem; flex-shrink: 0; }
+.welcome-feat .feat-text { font-size: 0.82rem; color: #8099b3; }
+.welcome-feat .feat-text strong { color: #c0d4ea; font-weight: 500; }
 
 /* ── message rows ── */
-.msg-user { display: flex; justify-content: flex-end; gap: 10px; align-items: flex-end; }
-.msg-bot  { display: flex; justify-content: flex-start; gap: 10px; align-items: flex-end; }
+.msg-user { display: flex; justify-content: flex-end; align-items: flex-end; gap: 8px; }
+.msg-bot  { display: flex; justify-content: flex-start; align-items: flex-end; gap: 8px; }
 
 .avatar {
-    width: 34px; height: 34px; border-radius: 50%;
+    width: 30px; height: 30px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    font-size: 0.75rem; font-weight: 700; flex-shrink: 0;
+    font-size: 0.68rem; font-weight: 700; flex-shrink: 0;
+    letter-spacing: -0.5px;
 }
-.avatar-user { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
-.avatar-bot  { background: linear-gradient(135deg, #11998e, #38ef7d); color: white; }
+.avatar-user { background: #1a56db; color: #fff; }
+.avatar-bot  { background: #122338; border: 1px solid #1a2f4a; color: #4a9fe8; }
 
 .bubble {
-    max-width: 72%;
-    padding: 11px 16px;
-    border-radius: 18px;
-    font-size: 0.9rem;
-    line-height: 1.5;
+    max-width: 74%;
+    padding: 10px 15px;
+    border-radius: 14px;
+    font-size: 0.875rem;
+    line-height: 1.6;
     word-wrap: break-word;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
 }
 .bubble-user {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
+    background: linear-gradient(135deg, #1a56db 0%, #2563eb 100%);
+    color: #fff;
     border-bottom-right-radius: 4px;
+    box-shadow: 0 2px 8px rgba(26,86,219,0.3);
 }
 .bubble-bot {
-    background: white;
-    color: #1e293b;
-    border: 1px solid #e2e8f0;
+    background: #0d1b2e;
+    color: #dce6f0;
+    border: 1px solid #1a2f4a;
     border-bottom-left-radius: 4px;
 }
 
-/* ── input area ── */
-.input-area {
-    background: white;
-    border-radius: 16px;
-    border: 2px solid #e2e8f0;
-    padding: 4px 4px 4px 16px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 12px;
-    transition: border-color 0.2s;
+/* ── suggestion chip buttons ── */
+[data-testid="stHorizontalBlock"] [data-testid="stButton"] > button {
+    background: #0a1628 !important;
+    border: 1px solid #1a2f4a !important;
+    color: #8099b3 !important;
+    border-radius: 20px !important;
+    font-size: 0.75rem !important;
+    padding: 4px 10px !important;
+    transition: all 0.15s !important;
+    white-space: nowrap !important;
 }
-.input-area:focus-within { border-color: #667eea; }
-
-/* ── suggestion chips ── */
-.chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-.chip {
-    background: white;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 20px;
-    padding: 5px 14px;
-    font-size: 0.78rem;
-    color: #475569;
-    cursor: pointer;
-    transition: all 0.15s;
-    white-space: nowrap;
+[data-testid="stHorizontalBlock"] [data-testid="stButton"] > button:hover {
+    border-color: #2d7dd2 !important;
+    color: #4a9fe8 !important;
+    background: #0d1b2e !important;
 }
-.chip:hover { border-color: #667eea; color: #667eea; background: #f0f0ff; }
 
-/* ── state panel cards ── */
+/* ── chat input form ── */
+[data-testid="stForm"] {
+    background: #0d1b2e !important;
+    border: 1px solid #1a2f4a !important;
+    border-radius: 10px !important;
+    padding: 4px 4px 4px 0 !important;
+    margin-top: 10px !important;
+}
+[data-testid="stForm"] input[type="text"] {
+    background: transparent !important;
+    color: #f0f4f8 !important;
+    border: none !important;
+    font-size: 0.875rem !important;
+}
+[data-testid="stForm"] input[type="text"]::placeholder { color: #3d556e !important; }
+[data-testid="stForm"] input[type="text"]:focus { box-shadow: none !important; }
+
+/* ── submit / primary button ── */
+button[kind="primaryFormSubmit"], button[kind="primary"] {
+    background: #2d7dd2 !important;
+    border: none !important;
+    border-radius: 8px !important;
+    color: #fff !important;
+    font-weight: 600 !important;
+    transition: background 0.15s !important;
+}
+button[kind="primaryFormSubmit"]:hover, button[kind="primary"]:hover {
+    background: #4a9fe8 !important;
+}
+
+/* ── panel cards ── */
 .panel-card {
-    background: white;
-    border-radius: 12px;
-    border: 1px solid #e8eaed;
+    background: #0d1b2e;
+    border-radius: 10px;
+    border: 1px solid #1a2f4a;
     padding: 14px 16px;
-    margin-bottom: 12px;
-}
-.panel-card-title {
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: #94a3b8;
     margin-bottom: 10px;
 }
+.panel-card-title {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #2d7dd2;
+    padding-left: 8px;
+    border-left: 2px solid #2d7dd2;
+    margin-bottom: 10px;
+    line-height: 1.4;
+}
 .booking-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 8px 0;
-    border-bottom: 1px solid #f1f5f9;
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid #0d1f35;
 }
 .booking-row:last-child { border-bottom: none; }
-.booking-dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    margin-top: 6px; flex-shrink: 0;
-}
-.dot-green { background: #22c55e; }
-.dot-red   { background: #ef4444; }
-.booking-info { font-size: 0.82rem; color: #334155; }
-.booking-room { font-weight: 600; }
-.booking-time { color: #64748b; font-size: 0.78rem; }
-.booking-id   { color: #94a3b8; font-size: 0.72rem; font-family: monospace; }
+.booking-dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 7px; flex-shrink: 0; }
+.dot-green { background: #0ea974; box-shadow: 0 0 6px rgba(14,169,116,0.4); }
+.dot-red   { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,0.3); }
+.booking-info { font-size: 0.8rem; color: #8099b3; }
+.booking-room { font-weight: 600; color: #c0d4ea; }
+.booking-time { color: #4a6a8a; font-size: 0.75rem; margin-top: 1px; }
+.booking-id   { color: #3d556e; font-size: 0.7rem; font-family: 'SF Mono', 'Fira Code', monospace; margin-top: 1px; }
 
 .fact-row {
     display: flex; align-items: flex-start; gap: 8px;
-    padding: 7px 0; border-bottom: 1px solid #f1f5f9;
+    padding: 7px 0; border-bottom: 1px solid #0d1f35;
 }
 .fact-row:last-child { border-bottom: none; }
-.fact-key   { font-weight: 600; font-size: 0.82rem; color: #334155; }
-.fact-value { font-size: 0.82rem; color: #64748b; }
-.scope-tag  {
-    font-size: 0.68rem; padding: 2px 7px; border-radius: 10px;
-    font-weight: 600; white-space: nowrap;
-}
-.scope-private { background: #fef3c7; color: #d97706; }
-.scope-shared  { background: #dcfce7; color: #16a34a; }
+.fact-key   { font-weight: 600; font-size: 0.8rem; color: #c0d4ea; }
+.fact-value { font-size: 0.78rem; color: #4a6a8a; margin-top: 1px; }
+.scope-tag  { font-size: 0.65rem; padding: 2px 7px; border-radius: 4px; font-weight: 600; white-space: nowrap; }
+.scope-private { background: rgba(245,158,11,0.12); color: #f59e0b; border: 1px solid rgba(245,158,11,0.2); }
+.scope-shared  { background: rgba(14,169,116,0.1); color: #0ea974; border: 1px solid rgba(14,169,116,0.2); }
 
-.empty-state { color: #94a3b8; font-size: 0.82rem; text-align: center; padding: 12px 0; }
+.empty-state { color: #3d556e; font-size: 0.8rem; text-align: center; padding: 14px 0; }
 
 /* ── sidebar ── */
 [data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #0f172a 0%, #1a2744 100%) !important;
+    background: linear-gradient(180deg, #080f1e 0%, #0d1a30 100%) !important;
+    border-right: 1px solid #1a2f4a !important;
 }
-/* all text in sidebar */
 [data-testid="stSidebar"] p,
 [data-testid="stSidebar"] span,
 [data-testid="stSidebar"] label,
-[data-testid="stSidebar"] div { color: #cbd5e1 !important; }
-/* dividers */
-[data-testid="stSidebar"] hr { border-color: #334155 !important; opacity: 1 !important; }
-/* sidebar buttons */
+[data-testid="stSidebar"] div { color: #8099b3 !important; }
+[data-testid="stSidebar"] hr { border-color: #1a2f4a !important; opacity: 1 !important; }
+
 [data-testid="stSidebar"] .stButton > button {
-    background: #1e3a5f !important;
-    color: #f1f5f9 !important;
-    border: 1px solid #3b82f6 !important;
-    border-radius: 8px !important;
+    background: #0a1628 !important;
+    color: #8099b3 !important;
+    border: 1px solid #1a2f4a !important;
+    border-radius: 7px !important;
+    font-size: 0.8rem !important;
     font-weight: 500 !important;
-    transition: all 0.2s !important;
+    transition: all 0.15s !important;
 }
 [data-testid="stSidebar"] .stButton > button:hover {
-    background: #2563eb !important;
-    border-color: #60a5fa !important;
-    color: #ffffff !important;
+    background: #122338 !important;
+    border-color: #2d7dd2 !important;
+    color: #4a9fe8 !important;
 }
 
-/* override Streamlit form button */
-button[kind="primaryFormSubmit"], button[kind="primary"] {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
-    border: none !important;
-    border-radius: 10px !important;
-    font-weight: 600 !important;
-}
+/* ── sidebar success/info/warning overrides ── */
+[data-testid="stSidebar"] .stAlert { border-radius: 7px !important; font-size: 0.78rem !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -256,9 +294,11 @@ def _member_name(conn, member_id: str) -> str:
 
 
 def _get_or_create_agent(member_id: str, session_date: str, backend: str):
-    api_key = os.environ.get("GEMINI_API_KEY", "")
-    model   = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
-    key = f"{member_id}|{session_date}|{backend}|{api_key}|{model}"
+    gemini_key = os.environ.get("GEMINI_API_KEY", "")
+    gemini_model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    groq_key = os.environ.get("GROQ_API_KEY", "")
+    groq_model = os.environ.get("GROQ_MODEL", "qwen/qwen3.8-27b")
+    key = f"{member_id}|{session_date}|{backend}|{gemini_key}|{gemini_model}|{groq_key}|{groq_model}"
     if st.session_state.get("agent_key") != key:
         from servicemate.app import start_session
         try:
@@ -294,15 +334,16 @@ def _bookings_snapshot(conn, member_id: str) -> list[dict]:
 with st.sidebar:
 
     # ── Logo & title ──────────────────────────────────────────────────────────
-    st.markdown("""
-    <div style='text-align:center; padding:20px 0 12px;'>
-      <div style='font-size:3rem; line-height:1;'>🏢</div>
-      <div style='font-size:1.2rem; font-weight:700; color:#f8fafc; margin-top:6px;
-                  letter-spacing:-0.3px;'>ServiceMate</div>
-      <div style='font-size:0.72rem; color:#64748b; margin-top:3px;'>
-        Office Facilities Desk &nbsp;·&nbsp; V03</div>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        "<div style='text-align:center;padding:20px 0 12px;'>"
+        "<div style='font-size:2.2rem;line-height:1;'>🏢</div>"
+        "<div style='font-size:1.1rem;font-weight:700;color:#c0d4ea;margin-top:6px;"
+        "letter-spacing:-0.3px;'>ServiceMate</div>"
+        "<div style='font-size:0.7rem;color:#3d556e;margin-top:3px;'>"
+        "Office Facilities Desk &nbsp;·&nbsp; V03</div>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
 
     st.divider()
 
@@ -477,13 +518,14 @@ with st.sidebar:
     st.divider()
 
     # ── Footer ────────────────────────────────────────────────────────────────
-    st.markdown("""
-    <div style='font-size:0.7rem; color:#475569; line-height:1.7; text-align:center;'>
-      Group 110 &nbsp;·&nbsp; AIMLCZG521<br>
-      Aarav &amp; Diya share <b style='color:#94a3b8;'>ACC-100</b><br>
-      Private facts hidden across members
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        "<div style='font-size:0.7rem;color:#3d556e;line-height:1.8;text-align:center;'>"
+        "Group 110 &nbsp;·&nbsp; AIMLCZG521<br>"
+        "Aarav &amp; Diya share <strong style='color:#4a6a8a;'>ACC-100</strong><br>"
+        "Private facts hidden across members"
+        "</div>",
+        unsafe_allow_html=True,
+    )
 
 
 # ── main ──────────────────────────────────────────────────────────────────────
@@ -519,42 +561,49 @@ with chat_col:
 
     # chat window
     if not history:
-        st.markdown(f"""
-        <div class="chat-window" style="justify-content:center; align-items:center;">
-          <div class="welcome-card">
-            <h3>👋 Hello, {member_name}!</h3>
-            <p>I'm your office facilities assistant.<br>
-               Check room availability, book or cancel rooms,<br>
-               raise maintenance tickets, and more.</p>
-          </div>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            "<div class='chat-window' style='justify-content:center;align-items:center;'>"
+            "<div class='welcome-card'>"
+            "<span class='wc-icon'>🏢</span>"
+            f"<h3>Hello, {member_name}!</h3>"
+            "<p>Your office facilities assistant — book rooms,<br>raise tickets, and manage preferences.</p>"
+            "<div class='welcome-feat'><span class='feat-icon'>📅</span><div class='feat-text'>"
+            "<strong>Room booking</strong> — check availability &amp; book instantly</div></div>"
+            "<div class='welcome-feat'><span class='feat-icon'>🔧</span><div class='feat-text'>"
+            "<strong>Maintenance tickets</strong> — report issues fast</div></div>"
+            "<div class='welcome-feat'><span class='feat-icon'>🧠</span><div class='feat-text'>"
+            "<strong>Memory</strong> — remembers your preferences across sessions</div></div>"
+            "</div></div>",
+            unsafe_allow_html=True,
+        )
     else:
         msgs_html = ""
         for msg in history:
             if msg["role"] == "user":
-                msgs_html += f"""
-                <div class="msg-user">
-                  <div class="bubble bubble-user">{msg['text']}</div>
-                  <div class="avatar avatar-user">{initials}</div>
-                </div>"""
+                msgs_html += (
+                    "<div class='msg-user'>"
+                    f"<div class='bubble bubble-user'>{msg['text']}</div>"
+                    f"<div class='avatar avatar-user'>{initials}</div>"
+                    "</div>"
+                )
             else:
                 bot_text = msg['text'].replace('\n', '<br>')
-                msgs_html += f"""
-                <div class="msg-bot">
-                  <div class="avatar avatar-bot">SM</div>
-                  <div class="bubble bubble-bot">{bot_text}</div>
-                </div>"""
+                msgs_html += (
+                    "<div class='msg-bot'>"
+                    "<div class='avatar avatar-bot'>SM</div>"
+                    f"<div class='bubble bubble-bot'>{bot_text}</div>"
+                    "</div>"
+                )
         # typing indicator shown inside chat window while agent is running
         if st.session_state.get("_pending_input"):
-            msgs_html += """
-                <div class="msg-bot">
-                  <div class="avatar avatar-bot">SM</div>
-                  <div class="bubble bubble-bot" style="color:#94a3b8;font-style:italic;">
-                    Thinking&nbsp;<span style="letter-spacing:2px;">···</span>
-                  </div>
-                </div>"""
-        st.markdown(f'<div class="chat-window">{msgs_html}</div>', unsafe_allow_html=True)
+            msgs_html += (
+                "<div class='msg-bot'>"
+                "<div class='avatar avatar-bot'>SM</div>"
+                "<div class='bubble bubble-bot' style='color:#4a6a8a;font-style:italic;'>"
+                "Thinking&nbsp;<span style='letter-spacing:3px;'>···</span>"
+                "</div></div>"
+            )
+        st.markdown("<div class='chat-window'>" + msgs_html + "</div>", unsafe_allow_html=True)
 
     # input form
     with st.form("chat_form", clear_on_submit=True):
@@ -621,25 +670,26 @@ with panel_col:
     rows_html = ""
     if bookings:
         for b in bookings:
-            dot  = "dot-green" if b["status"] == "booked" else "dot-red"
-            rows_html += f"""
-            <div class="booking-row">
-              <div class="booking-dot {dot}"></div>
-              <div class="booking-info">
-                <div class="booking-room">{b['room_id']}</div>
-                <div class="booking-time">{b['date']} · {b['start']}–{b['end']}</div>
-                <div class="booking-id">{b['booking_id']}</div>
-              </div>
-            </div>"""
+            dot = "dot-green" if b["status"] == "booked" else "dot-red"
+            rows_html += (
+                "<div class='booking-row'>"
+                f"<div class='booking-dot {dot}'></div>"
+                "<div class='booking-info'>"
+                f"<div class='booking-room'>{b['room_id']}</div>"
+                f"<div class='booking-time'>{b['date']} · {b['start']}–{b['end']}</div>"
+                f"<div class='booking-id'>{b['booking_id']}</div>"
+                "</div></div>"
+            )
     else:
-        rows_html = '<div class="empty-state">No bookings yet</div>'
+        rows_html = "<div class='empty-state'>No bookings yet</div>"
 
-    st.markdown(f"""
-    <div class="panel-card">
-      <div class="panel-card-title">📋 My Bookings</div>
-      {rows_html}
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        "<div class='panel-card'>"
+        "<div class='panel-card-title'>My Bookings</div>"
+        + rows_html +
+        "</div>",
+        unsafe_allow_html=True,
+    )
 
     # memory facts card
     facts = _memory_snapshot(conn, "ACC-100", member_id)
@@ -647,24 +697,26 @@ with panel_col:
     if facts:
         for f in facts:
             tag_cls = "scope-private" if f["scope"] == "private" else "scope-shared"
-            tag_lbl = "🔒 private" if f["scope"] == "private" else "🌐 shared"
-            facts_html += f"""
-            <div class="fact-row">
-              <div>
-                <div class="fact-key">{f['key']}</div>
-                <div class="fact-value">{f['value']}</div>
-              </div>
-              <span class="scope-tag {tag_cls}" style="margin-left:auto;">{tag_lbl}</span>
-            </div>"""
+            tag_lbl = "private" if f["scope"] == "private" else "shared"
+            facts_html += (
+                "<div class='fact-row'>"
+                "<div>"
+                f"<div class='fact-key'>{f['key']}</div>"
+                f"<div class='fact-value'>{f['value']}</div>"
+                "</div>"
+                f"<span class='scope-tag {tag_cls}' style='margin-left:auto;'>{tag_lbl}</span>"
+                "</div>"
+            )
     else:
-        facts_html = '<div class="empty-state">No memory facts yet</div>'
+        facts_html = "<div class='empty-state'>No memory facts yet</div>"
 
-    st.markdown(f"""
-    <div class="panel-card">
-      <div class="panel-card-title">🧠 Memory Facts</div>
-      {facts_html}
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        "<div class='panel-card'>"
+        "<div class='panel-card-title'>Memory Facts</div>"
+        + facts_html +
+        "</div>",
+        unsafe_allow_html=True,
+    )
 
     # conversation state card
     state = agent.state
@@ -701,23 +753,23 @@ with panel_col:
             for _mod, _d in sorted(_per.items()):
                 _avg_ms  = _d["lat"] / _d["calls"] if _d["calls"] else 0
                 _tot_tok = _d["ptok"] + _d["ctok"]
-                rows_m += f"""
-                <div style='display:flex;justify-content:space-between;padding:6px 0;
-                            border-bottom:1px solid #1e293b;font-size:0.78rem;'>
-                  <div style='color:#94a3b8;max-width:120px;word-break:break-all;'>{_mod}</div>
-                  <div style='text-align:right;'>
-                    <span style='color:#f1f5f9;'>{_d['calls']} calls</span><br>
-                    <span style='color:#38bdf8;'>{_tot_tok:,} tok</span><br>
-                    <span style='color:#a78bfa;'>{_avg_ms:.0f} ms</span>
-                  </div>
-                </div>"""
-            st.markdown(f"""
-            <div class="panel-card">
-              <div class="panel-card-title">📊 Task 5 — Model Stats</div>
-              <div style='font-size:0.68rem;color:#64748b;margin-bottom:8px;'>from logs/run.log</div>
-              {rows_m}
-              <div style='font-size:0.7rem;color:#475569;margin-top:8px;line-height:1.6;'>
-                tok = prompt + completion &nbsp;·&nbsp; ms = avg latency/call
-              </div>
-            </div>
-            """, unsafe_allow_html=True)
+                rows_m += (
+                    f"<div style='display:flex;justify-content:space-between;padding:6px 0;"
+                    f"border-bottom:1px solid #1a2f4a;font-size:0.78rem;'>"
+                    f"<div style='color:#8099b3;max-width:120px;word-break:break-all;'>{_mod}</div>"
+                    f"<div style='text-align:right;'>"
+                    f"<span style='color:#c0d4ea;'>{_d['calls']} calls</span><br>"
+                    f"<span style='color:#38bdf8;'>{_tot_tok:,} tok</span><br>"
+                    f"<span style='color:#a78bfa;'>{_avg_ms:.0f} ms</span>"
+                    f"</div></div>"
+                )
+            st.markdown(
+                "<div class='panel-card'>"
+                "<div class='panel-card-title'>Task 5 — Model Stats</div>"
+                "<div style='font-size:0.68rem;color:#3d556e;margin-bottom:8px;'>from logs/run.log</div>"
+                + rows_m +
+                "<div style='font-size:0.7rem;color:#3d556e;margin-top:8px;line-height:1.6;'>"
+                "tok = prompt + completion &nbsp;·&nbsp; ms = avg latency/call"
+                "</div></div>",
+                unsafe_allow_html=True,
+            )
