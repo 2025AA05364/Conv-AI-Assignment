@@ -12,7 +12,7 @@ SRC  = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-os.environ.setdefault("GEMINI_MODEL",    "gemini-1.5-flash")
+os.environ.setdefault("GEMINI_MODEL",    "gemini-2.0-flash")
 os.environ.setdefault("SERVICEMATE_LLM", "mock")
 
 import streamlit as st
@@ -418,7 +418,19 @@ with st.sidebar:
 
     if backend == "gemini":
         gemini_model = st.selectbox(
-            "Model", options=["gemini-1.5-flash", "gemini-1.5-flash-8b"], key="model_select",
+            "Model",
+            options=[
+                "gemini-2.0-flash",
+                "gemini-2.0-flash-exp",
+                "gemini-2.0-flash-lite",
+                "gemini-1.5-flash",
+                "gemini-1.5-flash-latest",
+                "gemini-1.5-flash-8b",
+                "gemini-1.5-pro",
+                "gemini-1.5-pro-latest",
+            ],
+            key="model_select",
+            label_visibility="collapsed",
         )
         os.environ["GEMINI_MODEL"] = gemini_model
 
