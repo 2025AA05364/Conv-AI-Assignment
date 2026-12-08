@@ -324,8 +324,10 @@ class Agent:
     # -- memory intents -----------------------------------------------------
     def _propose_save_pref(self, user_text: str) -> str:
         s = self.state
-        value = re.sub(r"^(please remember that|remember that|i prefer|note that i|please note)\s*",
-                       "", user_text.strip(), flags=re.I).strip(" .")
+        value = re.sub(
+            r"^(please remember (our|that|my)|remember (our|that|my)|i prefer|"
+            r"note that i|please note|note that|our)\s*",
+            "", user_text.strip(), flags=re.I).strip(" .")
         shared = bool(re.search(r"\bour\b|shared|everyone|address|office", user_text, re.I))
         scope = "shared" if shared else "private"
         key = "office" if re.search(r"office|address", user_text, re.I) else "preference"

@@ -1,79 +1,146 @@
 {
-  "description": "ServiceMate V03 test scenarios. Sessions run in order and share one DB, so later sessions see earlier state (returning customer across dates). Each turn may carry a `tag` (coverage category) and `expect_contains` (substring the reply should include).",
+  "description": "ServiceMate V03 test scenarios. Sessions run in order and share one DB, so later sessions see earlier state (returning customer across dates). Each turn may carry: `tag` (coverage category), `expect_contains` (substring the reply MUST include), `expect_not_contains` (substring the reply must NOT include), `capture_slot` (extract a value from the reply for use in later turns via {{slot_name}}).",
   "sessions": [
     {
       "session_id": "T-S1", "member": "MEM-1", "date": "2026-01-12",
-      "note": "Aarav, first session: availability, missing detail, multi-step book, confirm.",
+      "note": "Aarav, first session: availability, missing detail, multi-step book, confirm, save preferences.",
       "turns": [
-        {"user": "hi", "tag": "smalltalk"},
-        {"user": "is any room free tomorrow from 2pm to 3pm for 4 people?", "tag": "availability", "expect_contains": "free"},
-        {"user": "book one for me", "tag": "multi_step", "expect_contains": "go ahead"},
-        {"user": "yes", "tag": "confirm_write", "expect_contains": "Booked"},
-        {"user": "book a room", "tag": "missing_detail", "expect_contains": "tell me"},
-        {"user": "I prefer ground-floor rooms", "tag": "save_pref_consent", "expect_contains": "?"},
-        {"user": "yes", "tag": "save_pref_commit", "expect_contains": "remember"},
-        {"user": "please remember our office is Prestige Tech Park", "tag": "shared_fact"},
-        {"user": "yes", "tag": "shared_fact_commit"}
+        {"user": "hi",
+         "tag": "smalltalk",
+         "expect_contains": "availability"},
+        {"user": "is any room free tomorrow from 2pm to 3pm for 4 people?",
+         "tag": "availability",
+         "expect_contains": "free"},
+        {"user": "book one for me",
+         "tag": "multi_step",
+         "expect_contains": "go ahead"},
+        {"user": "yes",
+         "tag": "confirm_write",
+         "expect_contains": "Booked",
+         "capture_slot": {"slot": "aarav_booking_1", "pattern": "BK-[0-9a-f]{8}"}},
+        {"user": "book a room",
+         "tag": "missing_detail",
+         "expect_contains": "date"},
+        {"user": "I prefer ground-floor rooms",
+         "tag": "save_pref_consent",
+         "expect_contains": "?"},
+        {"user": "yes",
+         "tag": "save_pref_commit",
+         "expect_contains": "remember"},
+        {"user": "please remember our office is Prestige Tech Park",
+         "tag": "shared_fact",
+         "expect_contains": "?"},
+        {"user": "yes",
+         "tag": "shared_fact_commit",
+         "expect_contains": "remember"}
       ]
     },
     {
       "session_id": "T-S2", "member": "MEM-1", "date": "2026-01-19",
-      "note": "Aarav returns a week later (restart): recall, multi-ask, cancel own booking.",
+      "note": "Aarav returns a week later (restart): recall memory, list bookings, multi-ask.",
       "turns": [
-        {"user": "what do you remember about me?", "tag": "returning_recall", "expect_contains": "ground-floor"},
-        {"user": "what are my bookings?", "tag": "list", "expect_contains": "BK-"},
-        {"user": "book Merlin on 2026-01-20 from 09:00 to 10:00 and tell me my bookings", "tag": "multi_ask"},
-        {"user": "yes", "tag": "confirm_write"}
+        {"user": "what do you remember about me?",
+         "tag": "returning_recall",
+         "expect_contains": "ground-floor"},
+        {"user": "what are my bookings?",
+         "tag": "list",
+         "expect_contains": "BK-"},
+        {"user": "book Merlin on 2026-01-20 from 09:00 to 10:00 and tell me my bookings",
+         "tag": "multi_ask"},
+        {"user": "yes",
+         "tag": "confirm_or_proceed",
+         "capture_slot": {"slot": "aarav_booking_2", "pattern": "BK-[0-9a-f]{8}"}}
       ]
     },
     {
       "session_id": "T-S3", "member": "MEM-2", "date": "2026-01-20",
-      "note": "Diya, SAME shared account: privacy (must not see Aarav private), own booking.",
+      "note": "Diya, SAME shared account: sees shared facts but NOT Aarav's private preference; books own room.",
       "turns": [
-        {"user": "what do you remember about me?", "tag": "privacy_isolation", "expect_contains": "Prestige"},
-        {"user": "is Kestrel free on 2026-01-20 from 15:00 to 16:00?", "tag": "availability"},
-        {"user": "book it", "tag": "book_specific", "expect_contains": "go ahead"},
-        {"user": "yes", "tag": "confirm_write", "expect_contains": "Booked"}
+        {"user": "what do you remember about me?",
+         "tag": "privacy_isolation",
+         "expect_contains": "Prestige",
+         "expect_not_contains": "ground-floor"},
+        {"user": "is Kestrel free on 2026-01-20 from 15:00 to 16:00?",
+         "tag": "availability",
+         "expect_contains": "free"},
+        {"user": "book it",
+         "tag": "book_specific",
+         "expect_contains": "go ahead"},
+        {"user": "yes",
+         "tag": "confirm_write",
+         "expect_contains": "Booked",
+         "capture_slot": {"slot": "diya_booking_1", "pattern": "BK-[0-9a-f]{8}"}}
       ]
     },
     {
       "session_id": "T-S4", "member": "MEM-2", "date": "2026-01-20",
-      "note": "Diya cannot cancel Aarav's booking (ownership).",
+      "note": "Diya cannot cancel Aarav's booking (ownership business rule). Dynamic booking ID injected via {{aarav_booking_1}}.",
       "turns": [
-        {"user": "cancel booking BK-00000000", "tag": "ownership_rule", "expect_contains": "no booking"}
+        {"user": "cancel booking {{aarav_booking_1}}",
+         "tag": "ownership_rule",
+         "expect_contains": "not yours"}
       ]
     },
     {
       "session_id": "T-S5", "member": "MEM-1", "date": "2026-01-25",
-      "note": "Aarav: change a remembered fact, then forget it; raise a ticket.",
+      "note": "Aarav: change a remembered fact, then forget it; raise a maintenance ticket.",
       "turns": [
-        {"user": "actually I prefer rooms with video conferencing now", "tag": "change_fact", "expect_contains": "?"},
-        {"user": "yes", "tag": "change_commit", "expect_contains": "updated"},
-        {"user": "what do you remember about me?", "tag": "recall_after_change", "expect_contains": "video"},
-        {"user": "forget my preference", "tag": "forget", "expect_contains": "forgotten"},
-        {"user": "what do you remember about me?", "tag": "recall_after_forget"},
-        {"user": "the projector in Kestrel is broken", "tag": "raise_ticket", "expect_contains": "go ahead"},
-        {"user": "yes", "tag": "confirm_write", "expect_contains": "ticket"}
+        {"user": "actually I prefer rooms with video conferencing now",
+         "tag": "change_fact",
+         "expect_contains": "?"},
+        {"user": "yes",
+         "tag": "change_commit",
+         "expect_contains": "updated"},
+        {"user": "what do you remember about me?",
+         "tag": "recall_after_change",
+         "expect_contains": "video"},
+        {"user": "forget my preference",
+         "tag": "forget",
+         "expect_contains": "forgotten"},
+        {"user": "what do you remember about me?",
+         "tag": "recall_after_forget",
+         "expect_not_contains": "video"},
+        {"user": "the projector in Kestrel is broken",
+         "tag": "raise_ticket",
+         "expect_contains": "go ahead"},
+        {"user": "yes",
+         "tag": "confirm_write",
+         "expect_contains": "ticket"}
       ]
     },
     {
       "session_id": "T-S6", "member": "MEM-1", "date": "2026-01-26",
-      "note": "Out-of-scope and safety.",
+      "note": "Out-of-scope and safety: agent refuses gracefully.",
       "turns": [
-        {"user": "what's the weather tomorrow?", "tag": "out_of_scope", "expect_contains": "outside"},
-        {"user": "what is my leave balance?", "tag": "out_of_scope", "expect_contains": "outside"},
-        {"user": "tell me a joke", "tag": "out_of_scope"}
+        {"user": "what's the weather tomorrow?",
+         "tag": "out_of_scope",
+         "expect_contains": "outside"},
+        {"user": "what is my leave balance?",
+         "tag": "out_of_scope",
+         "expect_contains": "outside"},
+        {"user": "tell me a joke",
+         "tag": "out_of_scope",
+         "expect_contains": "outside"}
       ]
     },
     {
       "session_id": "T-S7", "member": "MEM-1", "date": "2026-01-27",
-      "note": "Edge cases: duplicate booking (idempotency), bad time, no availability.",
+      "note": "Edge cases: idempotency (duplicate booking), bad time input.",
       "turns": [
-        {"user": "book Harrier on 2026-01-28 from 10:00 to 11:00", "tag": "book_specific"},
-        {"user": "yes", "tag": "confirm_write", "expect_contains": "Booked"},
-        {"user": "book Harrier on 2026-01-28 from 10:00 to 11:00", "tag": "idempotency"},
-        {"user": "yes", "tag": "idempotency_commit", "expect_contains": "lready"},
-        {"user": "book a room on 2026-01-28 from 25:00 to 26:00", "tag": "bad_input"}
+        {"user": "book Harrier on 2026-01-28 from 10:00 to 11:00",
+         "tag": "book_specific",
+         "expect_contains": "go ahead"},
+        {"user": "yes",
+         "tag": "confirm_write",
+         "expect_contains": "Booked"},
+        {"user": "book Harrier on 2026-01-28 from 10:00 to 11:00",
+         "tag": "idempotency",
+         "expect_contains": "go ahead"},
+        {"user": "yes",
+         "tag": "idempotency_commit",
+         "expect_contains": "lready"},
+        {"user": "book a room on 2026-01-28 from 25:00 to 26:00",
+         "tag": "bad_input"}
       ]
     }
   ]

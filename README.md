@@ -18,7 +18,7 @@ and private facts.
 
 ## Requirements
 - Python 3.11+ (developed on 3.14). Core runtime is **standard library only**.
-- Optional: `pytest` (tests), a local **Ollama** server for a real LLM.
+- Optional: `pytest` (tests).
 
 ## Setup
 
@@ -41,37 +41,37 @@ cd servicemate
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env                        # adjust if using Ollama
+cp .env.example .env                        # then set GEMINI_API_KEY inside
 ```
 
 ### Backends
-- **mock** (default, no model needed): a deterministic rule-based brain so the
-  whole system runs offline and tests are reproducible.
-- **ollama** (real LLM): install [Ollama](https://ollama.com), pull the models,
-  then set `SERVICEMATE_LLM=ollama` in `.env` (or pass `--backend ollama`):
-  ```bash
-  ollama pull llama3.1:8b          # primary model (OLLAMA_MODEL)
-  ollama pull qwen2.5:7b           # alt model for Task 5 comparison (OLLAMA_MODEL_ALT)
-  ollama serve                     # start the Ollama server (keep running)
-  ```
-  The `.env` defaults already reference these identifiers; change them to any
-  model you have pulled.
+- **gemini** (default): Google Gemini REST API — free tier, no model download.
+  Get a key at [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey)
+  and set `GEMINI_API_KEY=your-key` in `.env`.
+- **mock** (offline): a deterministic rule-based brain — no API key needed.
+  Used for reproducible tests and offline demos.
 
 ## Run
 
 ### Browser chat UI (recommended for demos)
 ```bash
+# Streamlit UI (rich interface with memory panel + state viewer)
+streamlit run streamlit_app.py                # opens at http://localhost:8501
+streamlit run streamlit_app.py --server.port 8502   # custom port
+
+# Lightweight stdlib UI (no extra install)
 python -m servicemate --web                 # opens at http://localhost:8000
 python -m servicemate --web --port 8080     # custom port
 ```
-The UI lets you pick a member (Aarav / Diya), set the session date, and chat. Use it
-to capture screenshots for the report appendix.
+The Streamlit UI lets you pick a member (Aarav / Diya), set the session date, choose
+the LLM backend, and shows live memory facts, bookings, and conversation state alongside
+the chat. Use it to capture screenshots for the report appendix.
 
 ### CLI chat
 ```bash
 # Aarav = MEM-1, Diya = MEM-2, both share account ACC-100
 python -m servicemate --member MEM-1 --date 2026-01-12
-python -m servicemate --member MEM-2 --date 2026-01-20 --backend ollama
+python -m servicemate --member MEM-2 --date 2026-01-20 --backend gemini
 
 # switch system prompt version (Task 2a comparison)
 python -m servicemate --member MEM-1 --date 2026-01-12 --prompt v1
@@ -84,7 +84,7 @@ python -m servicemate --reset               # reset + reseed synthetic DB
 ```bash
 # replay all 30+ test scenarios end-to-end; writes logs/run.log
 python scripts/run_scenarios.py
-SERVICEMATE_LLM=ollama python scripts/run_scenarios.py   # with a real model
+SERVICEMATE_LLM=gemini python scripts/run_scenarios.py   # with Gemini
 
 # unit + integration tests (Tasks 3 & 4 evidence)
 python -m pytest -q
@@ -105,7 +105,7 @@ src/servicemate/
   agent.py          ReAct loop: understand -> plan -> act -> observe -> respond
   conversation.py   conversation state (kept outside the LLM)
   structured.py     NLU/step schemas, JSON parsing, validation, recovery
-  llm.py            LLM clients: OllamaLLM + MockLLM
+  llm.py            LLM clients: GeminiLLM + MockLLM
   mock_brain.py     deterministic rule-based stand-in for the mock backend
   tokens.py         token counting (tiktoken if present, else heuristic)
   logging_util.py   JSONL logger with privacy redaction
@@ -124,7 +124,7 @@ docs/               architecture + report outline
 - **Confirmation + idempotency**: writes refuse to run without `confirm=True`;
   an `idem_key` UNIQUE constraint stops duplicate changes.
 - **Shared/private memory**: `memory_facts.scope` + nullable `member_id`.
-- **Swappable LLM**: identical agent code path for mock and Ollama, so behaviour
+- **Swappable LLM**: identical agent code path for Gemini and mock, so behaviour
   is testable offline and comparable across models (Task 5).
 
 ## Synthetic data only

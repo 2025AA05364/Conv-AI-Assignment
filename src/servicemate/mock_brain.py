@@ -2,7 +2,7 @@
 
 It is NOT a language model — it is a transparent, reproducible stand-in so the
 agent's full code path (prompting, structured parsing, ReAct loop, logging,
-memory) runs offline and tests are deterministic. The real path is Ollama.
+memory) runs offline and tests are deterministic. The real path is Gemini.
 
 Conventions shared with agent.py:
   * purpose="nlu":   the last user message is the raw utterance; a line
@@ -11,7 +11,7 @@ Conventions shared with agent.py:
     structured state {nlu, slots, scratchpad, free_rooms}. We return a Step.
 
 Limitations (documented for the report): entity extraction is regex-based and
-the five seed room names are recognised by name. Swap SERVICEMATE_LLM=ollama
+the five seed room names are recognised by name. Use SERVICEMATE_LLM=gemini
 for genuine language understanding.
 """
 from __future__ import annotations
@@ -127,7 +127,7 @@ def _extract_entities(text: str, session_date: str) -> dict:
             break
     bk = re.search(r"\b(bk-[0-9a-f]{8})\b", t)
     if bk:
-        ent["booking_id"] = bk.group(1).upper()
+        ent["booking_id"] = "BK-" + bk.group(1)[3:]  # keep hex lowercase to match DB
     return ent
 
 
@@ -143,10 +143,12 @@ def _detect_intent(text: str) -> str:
         return "cancel_booking"
     if re.search(r"maintenance|broken|not working|leak|flicker|ticket|ac is|projector", t):
         return "raise_ticket"
-    if re.search(r"my bookings|what have i booked|list.*booking", t):
-        return "list_bookings"
+    # book_room before list_bookings: if both "book" and "my bookings" appear,
+    # the write intent (booking) takes priority so we don't silently drop it.
     if re.search(r"\bbook\b|reserve", t):
         return "book_room"
+    if re.search(r"my bookings|what have i booked|list.*booking", t):
+        return "list_bookings"
     if re.search(r"available|availability|free room|any room|rooms free|is .* free|\bfree\b", t):
         return "check_availability"
     if re.search(r"details of|info on|capacity of|which floor", t):

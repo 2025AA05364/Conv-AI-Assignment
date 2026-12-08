@@ -36,9 +36,6 @@ def _get(name: str, default: str) -> str:
 @dataclass(frozen=True)
 class Config:
     llm_backend: str = _get("SERVICEMATE_LLM", "mock")
-    ollama_host: str = _get("OLLAMA_HOST", "http://localhost:11434")
-    ollama_model: str = _get("OLLAMA_MODEL", "llama3.1:8b")
-    ollama_model_alt: str = _get("OLLAMA_MODEL_ALT", "qwen2.5:7b")
     gemini_api_key: str = _get("GEMINI_API_KEY", "")
     gemini_model: str = _get("GEMINI_MODEL", "gemini-1.5-flash")
     gemini_model_alt: str = _get("GEMINI_MODEL_ALT", "gemini-1.5-flash-8b")

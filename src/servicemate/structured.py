@@ -126,9 +126,11 @@ def validate_step(obj: dict, known_tools: set[str]) -> tuple[Step | None, list[s
     return (step if not (errs and step.tool and step.tool not in known_tools) else step), errs
 
 
-def recover_step(obj: dict) -> Step:
+def recover_step(obj) -> Step:
     """Last-resort recovery (Task 2c): salvage a safe reply from a malformed
     step so the assistant never crashes or fabricates a tool result."""
+    if not isinstance(obj, dict):
+        obj = {}
     text = obj.get("final") or obj.get("ask_user") or obj.get("thought") or \
         "Sorry, I didn't quite get that. Could you rephrase your request?"
     return Step(thought="(recovered)", final=str(text))

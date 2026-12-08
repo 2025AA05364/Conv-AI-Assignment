@@ -6,7 +6,7 @@ behaviour (private vs shared memory, ownership) is visible in a browser.
 
 No web framework: http.server + a little HTML/JS. Run:
     python -m servicemate --web                 # mock backend (default)
-    SERVICEMATE_LLM=ollama python -m servicemate --web
+    SERVICEMATE_LLM=gemini python -m servicemate --web
 """
 from __future__ import annotations
 

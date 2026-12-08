@@ -39,5 +39,5 @@ client. Report figures are computed from this log, not re-estimated.
 ## Run
 ```bash
 python scripts/run_scenarios.py      # transcript + coverage + assertions; writes the log
-python -m pytest -q                  # 18 unit/integration checks
+python -m pytest -q                  # 20 unit/integration checks
 ```

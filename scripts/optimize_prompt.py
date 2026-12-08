@@ -8,11 +8,11 @@ the NLU instruction, we let the system optimize it:
 
 The "learning signal" is natural-language feedback (the failing cases), not a
 gradient — so no GPU/backprop, matching the webinar's key idea. The reflection
-step uses the LLM itself (a stronger reflection model may be set via
-OLLAMA_MODEL_ALT); the task LLM runs the candidate instructions.
+step uses the LLM itself (a stronger alt model may be set via GEMINI_MODEL_ALT);
+the task LLM runs the candidate instructions.
 
 Run (real gains need a language model):
-  SERVICEMATE_LLM=ollama python scripts/optimize_prompt.py --iters 4
+  SERVICEMATE_LLM=gemini python scripts/optimize_prompt.py --iters 4
   SERVICEMATE_LLM=mock   python scripts/optimize_prompt.py --iters 2   # scaffold only
 
 On the mock backend the NLU rules ignore the instruction text, so the score
@@ -76,7 +76,7 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
 
     task_llm = get_llm()
-    reflection_llm = get_llm(model=CONFIG.ollama_model_alt) if CONFIG.llm_backend == "ollama" else get_llm()
+    reflection_llm = get_llm(model=CONFIG.gemini_model_alt) if CONFIG.llm_backend == "gemini" else get_llm()
 
     best_instr = SEED_INSTRUCTION
     a = _agent(best_instr)

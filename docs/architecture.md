@@ -21,7 +21,7 @@
         ┌──────────────────┐ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
         │       LLM         │ │    TOOLS     │ │   MEMORY     │ │   LOGGER     │
         │ llm.py            │ │ tools/       │ │ memory/      │ │ logging_util │
-        │  OllamaLLM        │ │  base.py     │ │  store.py    │ │  run.log     │
+        │  GeminiLLM        │ │  base.py     │ │  store.py    │ │  run.log     │
         │  MockLLM          │ │  facilities  │ │  short_term  │ │  (JSONL,     │
         │ (mock_brain.py)   │ │  (6 tools)   │ │              │ │   redacted)  │
         └──────────────────┘ └──────┬───────┘ └──────┬───────┘ └──────────────┘
@@ -62,8 +62,7 @@ confirmation stops the loop and asks the user.
   to ask (rejected: models forget; duplicates and phantom bookings are the exact
   complaints in the brief).
 - **Swappable LLM with a deterministic mock** (chosen) vs. a single hosted model
-  (rejected: not reproducible offline, no local-LLM requirement met, harder to
-  test and to compare models for Task 5).
+  (rejected: not reproducible offline, harder to test and to compare models for Task 5).
 - **SQLite** (chosen) vs. in-memory dict (rejected: memory must survive a
   program restart).
 

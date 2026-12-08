@@ -1,1 +1,0 @@
-Extract the user's request as JSON with keys: intent, entities, missing, out_of_scope, requires_confirmation.

@@ -50,7 +50,7 @@ Variant: Group 110 → **V03** = Office facilities desk + Challenge #3 Shared ac
   logged under `budget`; trim strategy vs alternative.
 
 ## 5. Model, cost & reliability (Task 5 — 0.75)
-- 5(a) Compare 2 LLMs (`OLLAMA_MODEL` vs `OLLAMA_MODEL_ALT`) on quality/latency/
+- 5(a) Compare 2 LLMs (`GEMINI_MODEL` vs `GEMINI_MODEL_ALT`) on quality/latency/
   tokens from the log; recommend one.
 - 5(b) One optimisation (e.g. shorter prompt, fewer ReAct steps, caching NLU) —
   measure effect.

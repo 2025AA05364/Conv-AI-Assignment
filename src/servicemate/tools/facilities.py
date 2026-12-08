@@ -137,8 +137,11 @@ def _book_room(ctx: ToolContext, args: dict) -> ToolResult:
 def _cancel_booking(ctx: ToolContext, args: dict) -> ToolResult:
     bid = (args.get("booking_id") or "").strip()
     require(bool(bid), "booking_id required")
-    row = ctx.conn.execute("SELECT * FROM bookings WHERE booking_id=?", (bid,)).fetchone()
+    row = ctx.conn.execute(
+        "SELECT * FROM bookings WHERE booking_id=? COLLATE NOCASE", (bid,)
+    ).fetchone()
     require(row is not None, f"no booking {bid!r}")
+    bid = row["booking_id"]  # use canonical stored form
     # Ownership: private record — must belong to the acting member.
     if row["member_id"] != ctx.member_id:
         return ToolResult(ok=False, message=f"Booking {bid} is not yours; you can only cancel your own bookings.")

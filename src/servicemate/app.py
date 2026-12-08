@@ -6,7 +6,7 @@ memory persists across restarts (Task 4c / rubric).
 
 Usage:
   python -m servicemate --member MEM-1 --date 2026-01-12
-  python -m servicemate --member MEM-2 --date 2026-01-20 --backend ollama
+  python -m servicemate --member MEM-2 --date 2026-01-20 --backend gemini
   python -m servicemate --reset           # reseed the synthetic DB
 """
 from __future__ import annotations
@@ -44,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--account", default="ACC-100")
     p.add_argument("--member", default="MEM-1", help="member id, e.g. MEM-1 (Aarav) or MEM-2 (Diya)")
     p.add_argument("--date", default="2026-01-12", help="session date YYYY-MM-DD")
-    p.add_argument("--backend", default=None, help="mock | ollama (default from .env)")
+    p.add_argument("--backend", default=None, help="gemini | mock (default from .env)")
     p.add_argument("--prompt", default="v2", help="system prompt version: v1 | v2")
     p.add_argument("--reset", action="store_true", help="reset and reseed the DB, then exit")
     p.add_argument("--web", action="store_true", help="launch the browser chat UI instead of the CLI")

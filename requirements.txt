@@ -3,5 +3,6 @@
 #
 # Optional extras:
 pytest>=8.0            # test runner (Task 3/4 automated checks)
+streamlit>=1.35        # chatbot UI (run: streamlit run streamlit_app.py)
 # tiktoken>=0.7        # optional: exact token counts. If absent, a built-in
 #                        heuristic estimator is used (see src/servicemate/tokens.py).
