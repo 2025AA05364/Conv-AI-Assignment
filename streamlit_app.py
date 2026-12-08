@@ -1,13 +1,4 @@
-"""ServiceMate — Streamlit Chatbot Interface.
-
-Launch:
-    streamlit run streamlit_app.py
-
-On BITS Prayogshala (JupyterLab terminal):
-    cd /path/to/Conv-AI-Assignment
-    streamlit run streamlit_app.py --server.port 8501 --server.headless true
-    # Then open: https://<prayogshala-host>/proxy/8501/
-"""
+"""ServiceMate — Streamlit Chatbot Interface."""
 from __future__ import annotations
 
 import os
@@ -15,75 +6,237 @@ import sys
 from pathlib import Path
 from datetime import date
 
-# ── package path ────────────────────────────────────────────────────────────
+# ── package path ─────────────────────────────────────────────────────────────
 ROOT = Path(__file__).resolve().parent
 SRC  = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-# ── hardcoded credentials ────────────────────────────────────────────────────
-os.environ.setdefault("GEMINI_API_KEY", "AQ.Ab8RN6KKv6ClZaE4MpUZSL6aB6W_0Y2SufoOQmzUNT4RE9JTYQ")
-os.environ.setdefault("GEMINI_MODEL",   "gemini-1.5-flash")
-os.environ.setdefault("SERVICEMATE_LLM", "mock")   # switch to "gemini" once a valid AIzaSy... key is available
+os.environ.setdefault("GEMINI_MODEL",    "gemini-1.5-flash")
+os.environ.setdefault("SERVICEMATE_LLM", "mock")
 
 import streamlit as st
 
-# ── page config (must be first Streamlit call) ───────────────────────────────
 st.set_page_config(
-    page_title="ServiceMate — Office Facilities Desk",
+    page_title="ServiceMate",
     page_icon="🏢",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# ── custom CSS ───────────────────────────────────────────────────────────────
+# ── CSS ───────────────────────────────────────────────────────────────────────
 st.markdown("""
 <style>
-/* Chat bubbles */
-.user-bubble {
-    background: #0066cc;
-    color: white;
-    padding: 10px 16px;
-    border-radius: 18px 18px 4px 18px;
-    margin: 6px 0 6px 20%;
-    display: inline-block;
-    max-width: 80%;
-    float: right;
-    clear: both;
-    font-size: 15px;
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
+
+/* ── hide default streamlit chrome ── */
+#MainMenu, footer, header { visibility: hidden; }
+.block-container { padding-top: 1rem !important; padding-bottom: 1rem !important; }
+
+/* ── app header ── */
+.app-header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    border-radius: 16px;
+    padding: 20px 28px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
 }
-.bot-bubble {
-    background: #f0f2f6;
-    color: #1a1a2e;
-    padding: 10px 16px;
-    border-radius: 18px 18px 18px 4px;
-    margin: 6px 20% 6px 0;
-    display: inline-block;
-    max-width: 80%;
-    float: left;
-    clear: both;
-    font-size: 15px;
+.app-header-icon {
+    font-size: 2.4rem;
+    background: rgba(255,255,255,0.12);
+    border-radius: 12px;
+    width: 56px; height: 56px;
+    display: flex; align-items: center; justify-content: center;
 }
-.chat-container {
-    min-height: 400px;
+.app-header-title { color: white; font-size: 1.5rem; font-weight: 700; margin: 0; }
+.app-header-sub { color: rgba(255,255,255,0.65); font-size: 0.82rem; margin: 2px 0 0 0; }
+.session-badge {
+    margin-left: auto;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 20px;
+    padding: 6px 14px;
+    color: rgba(255,255,255,0.9);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+/* ── chat window ── */
+.chat-window {
+    background: #f8f9fb;
+    border-radius: 16px;
+    padding: 20px;
+    min-height: 460px;
+    max-height: 460px;
     overflow-y: auto;
-    padding: 10px 0;
+    border: 1px solid #e8eaed;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-behavior: smooth;
 }
-.msg-row { overflow: hidden; margin-bottom: 4px; }
-.timestamp { font-size: 11px; color: #888; margin-top: 2px; clear: both; }
-.info-badge {
-    background: #e8f4fd;
-    border: 1px solid #bee3f8;
-    border-radius: 8px;
-    padding: 8px 12px;
-    font-size: 13px;
-    margin-bottom: 8px;
+
+/* ── welcome card ── */
+.welcome-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 14px;
+    padding: 20px;
+    color: white;
+    text-align: center;
+    margin: auto 0;
+}
+.welcome-card h3 { margin: 0 0 8px 0; font-size: 1.1rem; }
+.welcome-card p  { margin: 0; font-size: 0.85rem; opacity: 0.9; }
+
+/* ── message rows ── */
+.msg-user { display: flex; justify-content: flex-end; gap: 10px; align-items: flex-end; }
+.msg-bot  { display: flex; justify-content: flex-start; gap: 10px; align-items: flex-end; }
+
+.avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 700; flex-shrink: 0;
+}
+.avatar-user { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+.avatar-bot  { background: linear-gradient(135deg, #11998e, #38ef7d); color: white; }
+
+.bubble {
+    max-width: 72%;
+    padding: 11px 16px;
+    border-radius: 18px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    word-wrap: break-word;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+.bubble-user {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-bottom-right-radius: 4px;
+}
+.bubble-bot {
+    background: white;
+    color: #1e293b;
+    border: 1px solid #e2e8f0;
+    border-bottom-left-radius: 4px;
+}
+
+/* ── input area ── */
+.input-area {
+    background: white;
+    border-radius: 16px;
+    border: 2px solid #e2e8f0;
+    padding: 4px 4px 4px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    transition: border-color 0.2s;
+}
+.input-area:focus-within { border-color: #667eea; }
+
+/* ── suggestion chips ── */
+.chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.chip {
+    background: white;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 0.78rem;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+.chip:hover { border-color: #667eea; color: #667eea; background: #f0f0ff; }
+
+/* ── state panel cards ── */
+.panel-card {
+    background: white;
+    border-radius: 12px;
+    border: 1px solid #e8eaed;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+}
+.panel-card-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    margin-bottom: 10px;
+}
+.booking-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+.booking-row:last-child { border-bottom: none; }
+.booking-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    margin-top: 6px; flex-shrink: 0;
+}
+.dot-green { background: #22c55e; }
+.dot-red   { background: #ef4444; }
+.booking-info { font-size: 0.82rem; color: #334155; }
+.booking-room { font-weight: 600; }
+.booking-time { color: #64748b; font-size: 0.78rem; }
+.booking-id   { color: #94a3b8; font-size: 0.72rem; font-family: monospace; }
+
+.fact-row {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 7px 0; border-bottom: 1px solid #f1f5f9;
+}
+.fact-row:last-child { border-bottom: none; }
+.fact-key   { font-weight: 600; font-size: 0.82rem; color: #334155; }
+.fact-value { font-size: 0.82rem; color: #64748b; }
+.scope-tag  {
+    font-size: 0.68rem; padding: 2px 7px; border-radius: 10px;
+    font-weight: 600; white-space: nowrap;
+}
+.scope-private { background: #fef3c7; color: #d97706; }
+.scope-shared  { background: #dcfce7; color: #16a34a; }
+
+.empty-state { color: #94a3b8; font-size: 0.82rem; text-align: center; padding: 12px 0; }
+
+/* ── sidebar ── */
+[data-testid="stSidebar"] {
+    background: #0f172a !important;
+}
+[data-testid="stSidebar"] * { color: #e2e8f0 !important; }
+[data-testid="stSidebar"] .stSelectbox label,
+[data-testid="stSidebar"] .stDateInput label,
+[data-testid="stSidebar"] .stTextInput label { color: #94a3b8 !important; font-size: 0.78rem !important; }
+[data-testid="stSidebar"] hr { border-color: #1e293b !important; }
+[data-testid="stSidebar"] .stButton button {
+    background: #1e293b !important;
+    border: 1px solid #334155 !important;
+    color: #e2e8f0 !important;
+    border-radius: 8px !important;
+}
+[data-testid="stSidebar"] .stButton button:hover {
+    background: #334155 !important;
+    border-color: #667eea !important;
+}
+
+/* override Streamlit form button */
+button[kind="primaryFormSubmit"], button[kind="primary"] {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+    border: none !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
 }
 </style>
 """, unsafe_allow_html=True)
 
 
-# ── helpers ──────────────────────────────────────────────────────────────────
+# ── helpers ───────────────────────────────────────────────────────────────────
 @st.cache_resource
 def _get_db_conn():
     from servicemate.db.database import get_conn, ensure_seeded
@@ -92,31 +245,22 @@ def _get_db_conn():
 
 
 def _member_name(conn, member_id: str) -> str:
-    row = conn.execute(
-        "SELECT name FROM members WHERE member_id=?", (member_id,)
-    ).fetchone()
+    row = conn.execute("SELECT name FROM members WHERE member_id=?", (member_id,)).fetchone()
     return row["name"] if row else member_id
 
 
-def _make_session_key(member_id: str, session_date: str, backend: str) -> str:
-    return f"{member_id}|{session_date}|{backend}"
-
-
 def _get_or_create_agent(member_id: str, session_date: str, backend: str):
-    """Return a cached agent; rebuild if the session params change."""
-    key = _make_session_key(member_id, session_date, backend)
+    api_key = os.environ.get("GEMINI_API_KEY", "")
+    key = f"{member_id}|{session_date}|{backend}|{api_key}"
     if st.session_state.get("agent_key") != key:
         from servicemate.app import start_session
-        conn = _get_db_conn()
-        agent = start_session(
-            member_id=member_id,
-            session_date=session_date,
-            backend=backend,
-            conn=conn,
-        )
-        st.session_state["agent"] = agent
-        st.session_state["agent_key"] = key
-        st.session_state["history"] = []
+        try:
+            agent = start_session(member_id=member_id, session_date=session_date,
+                                  backend=backend, conn=_get_db_conn())
+        except ValueError as exc:
+            st.error(f"Cannot start agent: {exc}")
+            st.stop()
+        st.session_state.update({"agent": agent, "agent_key": key, "history": []})
     return st.session_state["agent"]
 
 
@@ -139,232 +283,262 @@ def _bookings_snapshot(conn, member_id: str) -> list[dict]:
     return [dict(r) for r in rows]
 
 
-# ── sidebar ──────────────────────────────────────────────────────────────────
+# ── sidebar ───────────────────────────────────────────────────────────────────
 with st.sidebar:
-    st.markdown("## 🏢")
-    st.title("ServiceMate")
-    st.caption("Office Facilities Desk · V03")
+    st.markdown("""
+    <div style='text-align:center; padding: 16px 0 8px 0;'>
+      <div style='font-size:2.5rem;'>🏢</div>
+      <div style='font-size:1.15rem; font-weight:700; color:#f8fafc; margin-top:4px;'>ServiceMate</div>
+      <div style='font-size:0.75rem; color:#64748b; margin-top:2px;'>Office Facilities Desk · V03</div>
+    </div>
+    """, unsafe_allow_html=True)
 
     st.divider()
-    st.subheader("Session settings")
+    st.markdown("<div style='font-size:0.72rem; font-weight:600; letter-spacing:0.08em; color:#64748b; text-transform:uppercase; margin-bottom:8px;'>Session</div>", unsafe_allow_html=True)
 
     member_id = st.selectbox(
-        "Who are you?",
+        "Member",
         options=["MEM-1", "MEM-2"],
-        format_func=lambda m: "Aarav (MEM-1)" if m == "MEM-1" else "Diya (MEM-2)",
+        format_func=lambda m: "👤 Aarav  (MEM-1)" if m == "MEM-1" else "👤 Diya   (MEM-2)",
         key="member_select",
+        label_visibility="collapsed",
     )
 
     session_date = st.date_input(
-        "Session date",
-        value=date(2026, 1, 12),
-        min_value=date(2025, 1, 1),
-        max_value=date(2030, 12, 31),
+        "Date", value=date(2026, 1, 12),
+        min_value=date(2025, 1, 1), max_value=date(2030, 12, 31),
         key="session_date",
+        label_visibility="collapsed",
     ).strftime("%Y-%m-%d")
 
+    st.divider()
+    st.markdown("<div style='font-size:0.72rem; font-weight:600; letter-spacing:0.08em; color:#64748b; text-transform:uppercase; margin-bottom:8px;'>LLM Backend</div>", unsafe_allow_html=True)
+
     backend = st.selectbox(
-        "LLM backend",
+        "Backend",
         options=["mock", "gemini"],
-        format_func=lambda b: "🤖 Gemini (Google AI)" if b == "gemini" else "⚙️ Mock (offline)",
+        format_func=lambda b: "⚙️  Mock  (offline, deterministic)" if b == "mock" else "✨  Gemini  (Google AI)",
         key="backend_select",
+        label_visibility="collapsed",
     )
 
+    # ── Gemini API key — always shown so user can enter before switching ──────
+    st.markdown("<div style='font-size:0.72rem; font-weight:600; letter-spacing:0.08em; color:#64748b; text-transform:uppercase; margin:12px 0 8px 0;'>Gemini API Key</div>", unsafe_allow_html=True)
+
+    current_key = st.session_state.get("gemini_api_key_input", "")
+    api_key_input = st.text_input(
+        "Gemini API key",
+        value=current_key,
+        type="password",
+        placeholder="AIzaSy...",
+        key="gemini_api_key_input",
+        label_visibility="collapsed",
+        help="Get a free key at aistudio.google.com/app/apikey",
+    )
+
+    # Apply the key to the environment immediately when it changes
+    if api_key_input:
+        os.environ["GEMINI_API_KEY"] = api_key_input
+        if api_key_input.startswith("AIzaSy"):
+            st.markdown("<div style='font-size:0.75rem; color:#22c55e; margin-top:4px;'>✓ Key set — ready for Gemini</div>", unsafe_allow_html=True)
+        else:
+            st.markdown("<div style='font-size:0.75rem; color:#f59e0b; margin-top:4px;'>⚠ Valid keys start with <b>AIzaSy</b></div>", unsafe_allow_html=True)
+    elif backend == "gemini":
+        st.markdown("<div style='font-size:0.75rem; color:#ef4444; margin-top:4px;'>⚠ Enter your API key to use Gemini</div>", unsafe_allow_html=True)
+    else:
+        st.markdown("<div style='font-size:0.75rem; color:#64748b; margin-top:4px;'>Optional — needed only for Gemini backend</div>", unsafe_allow_html=True)
+
     if backend == "gemini":
-        api_key_input = st.text_input(
-            "Gemini API key",
-            value=os.environ.get("GEMINI_API_KEY", ""),
-            type="password",
-            placeholder="AIzaSy...",
-            key="api_key_input",
-            help="Get a free key at aistudio.google.com/app/apikey",
-        )
-        if api_key_input:
-            os.environ["GEMINI_API_KEY"] = api_key_input
         gemini_model = st.selectbox(
-            "Model",
-            options=["gemini-1.5-flash", "gemini-1.5-flash-8b"],
-            key="model_select",
+            "Model", options=["gemini-1.5-flash", "gemini-1.5-flash-8b"], key="model_select",
         )
         os.environ["GEMINI_MODEL"] = gemini_model
 
     os.environ["SERVICEMATE_LLM"] = backend
 
     st.divider()
-
-    col1, col2 = st.columns(2)
-    with col1:
-        if st.button("New session", use_container_width=True, type="secondary"):
+    c1, c2 = st.columns(2)
+    with c1:
+        if st.button("🔄 New chat", use_container_width=True):
             for k in ("agent", "agent_key", "history"):
                 st.session_state.pop(k, None)
             st.rerun()
-    with col2:
-        if st.button("Reset DB", use_container_width=True, type="secondary",
-                     help="Wipe and reseed the database (clears all bookings/memory)"):
+    with c2:
+        if st.button("🗑️ Reset DB", use_container_width=True,
+                     help="Wipe and reseed all data"):
             from servicemate.db.database import get_conn, reset_db, seed
-            conn = get_conn()
-            reset_db(conn)
-            seed(conn)
+            reset_db(_get_db_conn()); seed(_get_db_conn())
             st.cache_resource.clear()
             for k in ("agent", "agent_key", "history"):
                 st.session_state.pop(k, None)
-            st.success("DB reset.")
             st.rerun()
 
     st.divider()
-    st.caption(
-        "AIMLCZG521 · Group 110 · V03\n\n"
-        "Shared account: Aarav (MEM-1) and Diya (MEM-2) share account ACC-100. "
-        "Private preferences are never shown to the other member."
-    )
+    st.markdown("""
+    <div style='font-size:0.72rem; color:#475569; line-height:1.6;'>
+      <b style='color:#94a3b8;'>Group 110 · V03</b><br>
+      AIMLCZG521 · Group Assignment 1<br><br>
+      Aarav &amp; Diya share <b>ACC-100</b>.<br>
+      Private facts are never visible across members.
+    </div>
+    """, unsafe_allow_html=True)
 
 
-# ── main chat area ────────────────────────────────────────────────────────────
-agent = _get_or_create_agent(member_id, session_date, backend)
-conn  = _get_db_conn()
-
+# ── main ──────────────────────────────────────────────────────────────────────
+agent       = _get_or_create_agent(member_id, session_date, backend)
+conn        = _get_db_conn()
 member_name = _member_name(conn, member_id)
-other_name  = "Diya" if member_id == "MEM-1" else "Aarav"
+initials    = "".join(w[0] for w in member_name.split()[:2]).upper()
+backend_label = "Mock" if backend == "mock" else f"Gemini · {os.environ.get('GEMINI_MODEL','')}"
 
-st.markdown(
-    f"<div class='info-badge'>👤 <b>{member_name}</b> &nbsp;·&nbsp; "
-    f"📅 {session_date} &nbsp;·&nbsp; "
-    f"🤖 {agent.llm.name}</div>",
-    unsafe_allow_html=True,
-)
+# ── header ────────────────────────────────────────────────────────────────────
+st.markdown(f"""
+<div class="app-header">
+  <div class="app-header-icon">🏢</div>
+  <div>
+    <p class="app-header-title">ServiceMate</p>
+    <p class="app-header-sub">Office Facilities Assistant &nbsp;·&nbsp; Shared Account V03</p>
+  </div>
+  <div class="session-badge">
+    👤 {member_name} &nbsp;|&nbsp; 📅 {session_date} &nbsp;|&nbsp; ⚡ {backend_label}
+  </div>
+</div>
+""", unsafe_allow_html=True)
 
-# split layout: chat on left, state panel on right
-chat_col, state_col = st.columns([2, 1])
+# ── two-column layout ─────────────────────────────────────────────────────────
+chat_col, panel_col = st.columns([3, 1], gap="large")
 
 with chat_col:
-    st.subheader("Chat")
-
-    # render history
     history: list[dict] = st.session_state.get("history", [])
-    chat_html = "<div class='chat-container'>"
-    for msg in history:
-        if msg["role"] == "user":
-            chat_html += (
-                f"<div class='msg-row'>"
-                f"<div class='user-bubble'>{msg['text']}</div>"
-                f"</div>"
-            )
-        else:
-            chat_html += (
-                f"<div class='msg-row'>"
-                f"<div class='bot-bubble'>{msg['text']}</div>"
-                f"</div>"
-            )
-    chat_html += "</div>"
-    st.markdown(chat_html, unsafe_allow_html=True)
 
-    # welcome message if no history
+    # chat window
     if not history:
-        st.info(
-            f"Hello {member_name}! I'm your office facilities assistant. "
-            f"I can help you check room availability, book or cancel meeting rooms, "
-            f"and raise maintenance tickets.\n\n"
-            f"Try: *\"Is Kestrel free on 2026-01-20 from 10:00 to 11:00?\"*"
-        )
+        st.markdown(f"""
+        <div class="chat-window" style="justify-content:center; align-items:center;">
+          <div class="welcome-card">
+            <h3>👋 Hello, {member_name}!</h3>
+            <p>I'm your office facilities assistant.<br>
+               Check room availability, book or cancel rooms,<br>
+               raise maintenance tickets, and more.</p>
+          </div>
+        </div>
+        """, unsafe_allow_html=True)
+    else:
+        msgs_html = ""
+        for msg in history:
+            if msg["role"] == "user":
+                msgs_html += f"""
+                <div class="msg-user">
+                  <div class="bubble bubble-user">{msg['text']}</div>
+                  <div class="avatar avatar-user">{initials}</div>
+                </div>"""
+            else:
+                bot_text = msg['text'].replace('\n', '<br>')
+                msgs_html += f"""
+                <div class="msg-bot">
+                  <div class="avatar avatar-bot">SM</div>
+                  <div class="bubble bubble-bot">{bot_text}</div>
+                </div>"""
+        st.markdown(f'<div class="chat-window">{msgs_html}</div>', unsafe_allow_html=True)
 
-    # input row
+    # input form
     with st.form("chat_form", clear_on_submit=True):
-        user_input = st.text_input(
-            "Your message",
-            placeholder="e.g. book Kestrel on 2026-01-20 from 10:00 to 11:00",
-            label_visibility="collapsed",
-        )
-        col_send, col_suggest = st.columns([1, 3])
-        with col_send:
-            submitted = st.form_submit_button("Send ➤", use_container_width=True, type="primary")
+        cols = st.columns([10, 1])
+        with cols[0]:
+            user_input = st.text_input(
+                "msg", placeholder="Type a message…  (e.g. Is Kestrel free tomorrow 2–3pm?)",
+                label_visibility="collapsed", key="msg_input",
+            )
+        with cols[1]:
+            submitted = st.form_submit_button("➤", use_container_width=True, type="primary")
 
     if submitted and user_input.strip():
-        with st.spinner("Thinking..."):
+        with st.spinner(""):
             reply = agent.handle_turn(user_input.strip())
-        st.session_state.setdefault("history", []).append(
-            {"role": "user",  "text": user_input.strip()}
-        )
-        st.session_state["history"].append(
-            {"role": "bot",   "text": reply}
-        )
+        st.session_state.setdefault("history", []).extend([
+            {"role": "user", "text": user_input.strip()},
+            {"role": "bot",  "text": reply},
+        ])
         st.rerun()
 
-    # quick suggestion buttons
-    st.caption("Quick suggestions:")
+    # suggestion chips
     suggestions = [
-        "What rooms are available on 2026-01-20 from 10:00 to 11:00?",
-        "Book Kestrel on 2026-01-20 from 10:00 to 11:00",
-        "What are my bookings?",
-        "What do you remember about me?",
-        "Raise a ticket — projector broken in Kestrel",
+        ("🔍 Check rooms", "Is any room free on 2026-01-20 from 10:00 to 11:00?"),
+        ("📅 Book Kestrel", "Book Kestrel on 2026-01-20 from 10:00 to 11:00"),
+        ("📋 My bookings", "What are my bookings?"),
+        ("🧠 Memory", "What do you remember about me?"),
+        ("🔧 Raise ticket", "The projector in Kestrel is broken"),
     ]
-    cols = st.columns(len(suggestions))
-    for col, sug in zip(cols, suggestions):
+    chip_cols = st.columns(len(suggestions))
+    for col, (label, text) in zip(chip_cols, suggestions):
         with col:
-            if st.button(sug[:30] + ("…" if len(sug) > 30 else ""),
-                         key=f"sug_{sug[:20]}", use_container_width=True,
-                         help=sug):
-                with st.spinner("Thinking..."):
-                    reply = agent.handle_turn(sug)
-                st.session_state.setdefault("history", []).append(
-                    {"role": "user", "text": sug}
-                )
-                st.session_state["history"].append(
-                    {"role": "bot",  "text": reply}
-                )
+            if st.button(label, key=f"chip_{label}", use_container_width=True):
+                with st.spinner(""):
+                    reply = agent.handle_turn(text)
+                st.session_state.setdefault("history", []).extend([
+                    {"role": "user", "text": text},
+                    {"role": "bot",  "text": reply},
+                ])
                 st.rerun()
 
 
-with state_col:
-    st.subheader("Memory & State")
+# ── right panel ───────────────────────────────────────────────────────────────
+with panel_col:
+    # bookings card
+    bookings = _bookings_snapshot(conn, member_id)
+    rows_html = ""
+    if bookings:
+        for b in bookings:
+            dot  = "dot-green" if b["status"] == "booked" else "dot-red"
+            rows_html += f"""
+            <div class="booking-row">
+              <div class="booking-dot {dot}"></div>
+              <div class="booking-info">
+                <div class="booking-room">{b['room_id']}</div>
+                <div class="booking-time">{b['date']} · {b['start']}–{b['end']}</div>
+                <div class="booking-id">{b['booking_id']}</div>
+              </div>
+            </div>"""
+    else:
+        rows_html = '<div class="empty-state">No bookings yet</div>'
 
-    with st.expander("📋 My bookings", expanded=True):
-        bookings = _bookings_snapshot(conn, member_id)
-        if bookings:
-            for b in bookings:
-                status_icon = "✅" if b["status"] == "booked" else "❌"
-                st.markdown(
-                    f"{status_icon} **{b['room_id']}** · {b['date']}  \n"
-                    f"{b['start']}–{b['end']}  \n"
-                    f"<small>{b['booking_id']}</small>",
-                    unsafe_allow_html=True,
-                )
-        else:
-            st.caption("No bookings yet.")
+    st.markdown(f"""
+    <div class="panel-card">
+      <div class="panel-card-title">📋 My Bookings</div>
+      {rows_html}
+    </div>
+    """, unsafe_allow_html=True)
 
-    with st.expander("🧠 Memory facts", expanded=True):
-        facts = _memory_snapshot(conn, "ACC-100", member_id)
-        if facts:
-            for f in facts:
-                scope_badge = "🔒 private" if f["scope"] == "private" else "🌐 shared"
-                st.markdown(
-                    f"**{f['key']}:** {f['value']}  \n"
-                    f"<small>{scope_badge}</small>",
-                    unsafe_allow_html=True,
-                )
-        else:
-            st.caption("No memory facts yet.")
+    # memory facts card
+    facts = _memory_snapshot(conn, "ACC-100", member_id)
+    facts_html = ""
+    if facts:
+        for f in facts:
+            tag_cls = "scope-private" if f["scope"] == "private" else "scope-shared"
+            tag_lbl = "🔒 private" if f["scope"] == "private" else "🌐 shared"
+            facts_html += f"""
+            <div class="fact-row">
+              <div>
+                <div class="fact-key">{f['key']}</div>
+                <div class="fact-value">{f['value']}</div>
+              </div>
+              <span class="scope-tag {tag_cls}" style="margin-left:auto;">{tag_lbl}</span>
+            </div>"""
+    else:
+        facts_html = '<div class="empty-state">No memory facts yet</div>'
 
-    with st.expander("⚙️ Conversation state"):
-        state = agent.state
+    st.markdown(f"""
+    <div class="panel-card">
+      <div class="panel-card-title">🧠 Memory Facts</div>
+      {facts_html}
+    </div>
+    """, unsafe_allow_html=True)
+
+    # conversation state card
+    state = agent.state
+    with st.expander("⚙️ Debug state", expanded=False):
         st.json({
-            "session_id":  state.session_id,
-            "turn":        state.turn,
-            "member":      member_id,
-            "date":        session_date,
-            "pending":     str(state.pending) if state.pending else None,
-            "slots":       state.slots,
-            "stm_turns":   len(state.short_term.turns) if state.short_term else 0,
+            "turn":    state.turn,
+            "pending": str(state.pending) if state.pending else None,
+            "slots":   state.slots,
         })
-
-    with st.expander(f"🔑 Privacy: {other_name} cannot see your private facts"):
-        my_private = conn.execute(
-            """SELECT key, value FROM memory_facts
-               WHERE account_id='ACC-100' AND member_id=? AND scope='private'""",
-            (member_id,),
-        ).fetchall()
-        if my_private:
-            for row in my_private:
-                st.markdown(f"🔒 **{row['key']}:** {row['value']}")
-        else:
-            st.caption("No private facts yet.")

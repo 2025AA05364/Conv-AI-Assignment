@@ -12,6 +12,7 @@ agent can log every call and compute cost (Task 5).
 from __future__ import annotations
 
 import json
+import os
 import time
 import urllib.error
 import urllib.request
@@ -55,7 +56,8 @@ class GeminiLLM(BaseLLM):
 
     def __init__(self, model: str | None = None, api_key: str | None = None):
         self.name = model or CONFIG.gemini_model
-        self._key = api_key or CONFIG.gemini_api_key
+        # Read from live env at instantiation so a key set after module import works.
+        self._key = api_key or os.environ.get("GEMINI_API_KEY") or CONFIG.gemini_api_key
         if not self._key:
             raise ValueError("GEMINI_API_KEY is not set. Add it to your .env file.")
 
