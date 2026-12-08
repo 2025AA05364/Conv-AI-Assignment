@@ -377,6 +377,12 @@ h1, h2, h3, h4, p, label {
     border: none !important;
 }
 
+/* Right-align user messages (avatar flips to right) */
+[data-testid="stChatMessage"]:has(.role-user) {
+    flex-direction: row-reverse !important;
+}
+
+/* Bot message bubble (default) */
 [data-testid="stChatMessageContent"] {
     background: #141F30 !important;
     border: 1px solid #293A51 !important;
@@ -391,17 +397,74 @@ h1, h2, h3, h4, p, label {
 
 [data-testid="stChatMessageContent"] p {
     color: inherit !important;
+    margin-bottom: 0.4em !important;
 }
 
-[data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"])
-[data-testid="stChatMessageContent"] {
-    background: linear-gradient(135deg, #1D4ED8, #2563EB) !important;
-    border-color: #3678EF !important;
-    border-radius: 14px !important;
-    border-bottom-right-radius: 4px !important;
-    border-bottom-left-radius: 14px !important;
-    color: white !important;
+[data-testid="stChatMessageContent"] ul,
+[data-testid="stChatMessageContent"] ol {
+    color: inherit !important;
+    padding-left: 1.4em !important;
+    margin: 0.3em 0 !important;
 }
+
+[data-testid="stChatMessageContent"] li {
+    color: inherit !important;
+    margin-bottom: 0.2em !important;
+}
+
+[data-testid="stChatMessageContent"] code {
+    background: rgba(255,255,255,.08) !important;
+    color: #93C5FD !important;
+    border-radius: 4px !important;
+    padding: 1px 5px !important;
+    font-size: .84em !important;
+}
+
+[data-testid="stChatMessageContent"] pre {
+    background: rgba(0,0,0,.35) !important;
+    border: 1px solid #293A51 !important;
+    border-radius: 8px !important;
+    padding: 10px 14px !important;
+    overflow-x: auto !important;
+}
+
+[data-testid="stChatMessageContent"] pre code {
+    background: transparent !important;
+    color: #BAE6FD !important;
+    padding: 0 !important;
+}
+
+[data-testid="stChatMessageContent"] strong {
+    color: inherit !important;
+    font-weight: 600 !important;
+}
+
+[data-testid="stChatMessageContent"] a {
+    color: #60A5FA !important;
+}
+
+[data-testid="stChatMessageContent"]:has(.role-user) code {
+    background: rgba(255,255,255,.18) !important;
+    color: #fff !important;
+}
+
+/* User message bubble (detected via hidden .role-user marker) */
+[data-testid="stChatMessageContent"]:has(.role-user) {
+    background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%) !important;
+    border-color: #3678EF !important;
+    border-bottom-left-radius: 14px !important;
+    border-bottom-right-radius: 4px !important;
+    color: #fff !important;
+    box-shadow: 0 4px 16px rgba(37,99,235,.28) !important;
+}
+
+[data-testid="stChatMessageContent"]:has(.role-user) p,
+[data-testid="stChatMessageContent"]:has(.role-user) * {
+    color: #fff !important;
+}
+
+/* Hide the marker element itself */
+.role-user { display: none !important; }
 
 [data-testid="chatAvatarIcon-assistant"] {
     background: #172C49 !important;
@@ -451,14 +514,14 @@ h1, h2, h3, h4, p, label {
     background: #3B82F6 !important;
 }
 
-/* ── Quick actions ──────────────────────────────────────────────────────── */
+/* ── Quick actions (chips inside st.columns → stHorizontalBlock) ─────────── */
 div[data-testid="stButton"] > button {
     border-radius: 9px !important;
     transition: all .18s ease !important;
     font-weight: 600 !important;
 }
 
-.quick-actions div[data-testid="stButton"] > button {
+[data-testid="stHorizontalBlock"] [data-testid="stButton"] > button {
     background: #111D2E !important;
     color: #B9C9DD !important;
     border: 1px solid #293C55 !important;
@@ -467,7 +530,7 @@ div[data-testid="stButton"] > button {
     padding: 7px 8px !important;
 }
 
-.quick-actions div[data-testid="stButton"] > button:hover {
+[data-testid="stHorizontalBlock"] [data-testid="stButton"] > button:hover {
     background: #1B2D47 !important;
     border-color: #3B82F6 !important;
     color: #FFFFFF !important;
@@ -1060,7 +1123,7 @@ with st.sidebar:
         os.environ["GROQ_MODEL"] = groq_model
 
     else:
-        applied_key = st.session_state.get("applied_gemini_key", "")
+        pass  # mock backend needs no key
 
     st.divider()
 
@@ -1238,11 +1301,16 @@ with chat_col:
         for msg in history:
             role = "user" if msg["role"] == "user" else "assistant"
 
-            with st.chat_message(
-                role,
-                avatar="🏢" if role == "assistant" else "👤",
-            ):
-                st.markdown(msg["text"])
+            with st.chat_message(role, avatar="🏢" if role == "assistant" else "👤"):
+                if role == "user":
+                    # Hidden marker lets CSS target user bubbles reliably
+                    # without depending on Streamlit's internal avatar testids
+                    st.markdown(
+                        f'<span class="role-user"></span>{safe(msg["text"])}',
+                        unsafe_allow_html=True,
+                    )
+                else:
+                    st.markdown(msg["text"])
 
         # Process pending message
         if st.session_state.get("_pending_input"):
@@ -1280,8 +1348,6 @@ with chat_col:
         ("🔧 Raise ticket", "The projector in Kestrel is broken"),
     ]
 
-    st.markdown('<div class="quick-actions">', unsafe_allow_html=True)
-
     first_row = st.columns(3)
     second_row = st.columns(2)
 
@@ -1311,8 +1377,6 @@ with chat_col:
                     })
                     st.session_state["_pending_input"] = message
                     st.rerun()
-
-    st.markdown("</div>", unsafe_allow_html=True)
 
 
 # ── Right information panel ───────────────────────────────────────────────────
