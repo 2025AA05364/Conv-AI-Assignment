@@ -121,6 +121,11 @@ class Agent:
                 '"out_of_scope":false,"requires_confirmation":true}')
         messages = [{"role": "system", "content": sys}, {"role": "user", "content": user_text}]
         resp = self._call_llm(messages, purpose="nlu")
+        if not resp.ok:
+            detail = resp.raw.get("detail") or resp.raw.get("error") or "API error"
+            self.log.lifecycle(session_id=s.session_id, turn=s.turn, step="understand.llm_error",
+                               detail={"error": detail})
+            return NLU(intent="unknown")
         try:
             obj = parse_json(resp.text)
             nlu, errs = validate_nlu(obj)
@@ -214,6 +219,11 @@ class Agent:
         messages, breakdown = self._build_react_prompt(state_blob)
         self.log.lifecycle(session_id=s.session_id, turn=s.turn, step="budget", detail=breakdown)
         resp = self._call_llm(messages, purpose="react")
+        if not resp.ok:
+            detail = resp.raw.get("detail") or resp.raw.get("error") or "API error"
+            self.log.lifecycle(session_id=s.session_id, turn=s.turn, step="plan.llm_error",
+                               detail={"error": detail})
+            return Step(final=f"⚠️ Gemini API error — {detail}. Please check your API key in the sidebar.")
         try:
             obj = parse_json(resp.text)
             step, errs = validate_step(obj, self.tool_names | {"__recall__", "__save_pref__", "__forget__"})

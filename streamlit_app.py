@@ -405,10 +405,7 @@ with st.sidebar:
 
     # status badge
     if applied_key:
-        if applied_key.startswith("AIzaSy"):
-            st.markdown("<div style='font-size:0.75rem; color:#22c55e; margin-top:4px;'>✓ Key applied — Gemini ready</div>", unsafe_allow_html=True)
-        else:
-            st.markdown("<div style='font-size:0.75rem; color:#f59e0b; margin-top:4px;'>⚠ Key applied but may be invalid (should start with AIzaSy)</div>", unsafe_allow_html=True)
+        st.markdown("<div style='font-size:0.75rem; color:#22c55e; margin-top:4px;'>✓ Key applied — Gemini ready</div>", unsafe_allow_html=True)
     elif backend == "gemini":
         st.markdown("<div style='font-size:0.75rem; color:#ef4444; margin-top:4px;'>⚠ Enter key and click Apply to use Gemini</div>", unsafe_allow_html=True)
     else:
