@@ -224,7 +224,7 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
 [data-testid="stSidebar"] input::placeholder,
 [data-testid="stSidebar"] textarea::placeholder { color: #64748b !important; }
 
-/* ── selectbox: uniform background across ALL children, remove internal separators ── */
+/* selectbox: uniform background across ALL children, remove internal separators ── */
 [data-testid="stSidebar"] [data-baseweb="select"],
 [data-testid="stSidebar"] [data-baseweb="select"] *:not(svg):not(path):not(polyline) {
     background:       #1e293b !important;
@@ -238,11 +238,18 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
     border-left: none !important;
     border: none !important;
 }
-/* arrow SVG — dark so it's visible on the light-ish input bg */
+/* arrow indicator button — force dark bg regardless of inline styles */
+[data-testid="stSidebar"] [data-baseweb="select"] [role="button"],
+[data-testid="stSidebar"] [data-baseweb="select"] > div > div:last-child,
+[data-testid="stSidebar"] [data-baseweb="select"] > div > div:last-child > div {
+    background:       #1e293b !important;
+    background-color: #1e293b !important;
+}
+/* arrow SVG — white on dark background */
 [data-testid="stSidebar"] [data-baseweb="select"] svg,
 [data-testid="stSidebar"] [data-baseweb="select"] svg * {
-    fill: #0f172a !important;
-    stroke: #0f172a !important;
+    fill: #ffffff !important;
+    stroke: #ffffff !important;
     background: transparent !important;
     background-color: transparent !important;
 }
