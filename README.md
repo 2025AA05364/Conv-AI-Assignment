@@ -21,11 +21,26 @@ and private facts.
 - Optional: `pytest` (tests), a local **Ollama** server for a real LLM.
 
 ## Setup
+
+### On BITS Prayogshala (JupyterLab)
+1. Open **JupyterLab → File → New → Terminal**
+2. Clone the repo and install dependencies:
+```bash
+git clone https://github.com/2025AA05364/Conv-AI-Assignment.git
+cd Conv-AI-Assignment
+pip install -r requirements.txt
+cp .env.example .env
+```
+3. Open **`demo.ipynb`** in JupyterLab and run all cells — it covers all Task 7(c)
+   evidence scenarios, evaluation metrics and the full test suite.
+   Screenshots from this notebook serve as the required Prayogshala evidence.
+
+### Local setup
 ```bash
 cd servicemate
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt            # pytest (+ optional tiktoken)
+pip install -r requirements.txt
 cp .env.example .env                        # adjust if using Ollama
 ```
 
