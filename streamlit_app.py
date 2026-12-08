@@ -226,10 +226,14 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
 [data-testid="stSidebar"] input::placeholder,
 [data-testid="stSidebar"] textarea::placeholder { color: #64748b !important; }
 
-/* selectbox / dropdown widget — all child divs including arrow container */
+/* selectbox — nuke ALL descendants' backgrounds including arrow button */
+[data-testid="stSidebar"] [data-baseweb="select"],
 [data-testid="stSidebar"] [data-baseweb="select"] > div,
 [data-testid="stSidebar"] [data-baseweb="select"] > div > div,
-[data-testid="stSidebar"] [data-baseweb="input"] > div {
+[data-testid="stSidebar"] [data-baseweb="select"] > div > div > div,
+[data-testid="stSidebar"] [data-baseweb="select"] button,
+[data-testid="stSidebar"] [data-baseweb="select"] span {
+    background: #1e293b !important;
     background-color: #1e293b !important;
     border-color: #334155 !important;
 }
@@ -237,6 +241,11 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
 [data-testid="stSidebar"] [data-baseweb="input"] svg {
     fill: #94a3b8 !important;
     color: #94a3b8 !important;
+}
+[data-testid="stSidebar"] [data-baseweb="input"] > div {
+    background: #1e293b !important;
+    background-color: #1e293b !important;
+    border-color: #334155 !important;
 }
 /* date picker — target all wrappers and the native input */
 [data-testid="stSidebar"] [data-testid="stDateInput"] input,
