@@ -357,7 +357,7 @@ class Agent:
         removed = 0
         for f in facts:
             if term and (term.lower() in f["key"].lower() or term.lower() in f["value"].lower()):
-                removed += self.mem.forget(f["key"])
+                removed += self.mem.forget(f["key"], scope=f["scope"])
         self.log.lifecycle(session_id=s.session_id, turn=s.turn, step="memory.forget",
                            detail={"removed": removed})
         if removed:

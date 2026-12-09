@@ -919,3 +919,13 @@
 {"ts": 1796807994.909, "len": 28, "kind": "lifecycle", "session_id": "QUAL", "turn": 1, "step": "understand.input"}
 {"ts": 1796807994.913, "kind": "llm_call", "session_id": "QUAL", "turn": 1, "model": "mock-rules-v1", "purpose": "nlu", "prompt_tokens": 98, "completion_tokens": 29, "total_tokens": 127, "latency_ms": 0.1, "temperature": 0.1, "ok": true}
 {"ts": 1796807994.916, "intent": "save_preference", "missing": [], "kind": "lifecycle", "session_id": "QUAL", "turn": 1, "step": "understand.nlu"}
+{"ts": 1796826133.689, "len": 51, "kind": "lifecycle", "session_id": "S-11b744", "turn": 1, "step": "understand.input"}
+{"ts": 1796826133.714, "kind": "llm_call", "session_id": "S-11b744", "turn": 1, "model": "mock-rules-v1", "purpose": "nlu", "prompt_tokens": 104, "completion_tokens": 43, "total_tokens": 147, "latency_ms": 1.8, "temperature": 0.1, "ok": true}
+{"ts": 1796826133.715, "intent": "check_availability", "missing": [], "kind": "lifecycle", "session_id": "S-11b744", "turn": 1, "step": "understand.nlu"}
+{"ts": 1796826133.716, "system": 370, "tools": 180, "memory": 0, "instruction": 68, "state": 91, "history": 13, "total": 722, "budget": 3600, "kind": "lifecycle", "session_id": "S-11b744", "turn": 1, "step": "budget"}
+{"ts": 1796826133.717, "kind": "llm_call", "session_id": "S-11b744", "turn": 1, "model": "mock-rules-v1", "purpose": "react", "prompt_tokens": 732, "completion_tokens": 35, "total_tokens": 767, "latency_ms": 0.0, "temperature": 0.1, "ok": true}
+{"ts": 1796826133.717, "i": 1, "thought": "check availability first", "tool": "check_room_availability", "kind": "lifecycle", "session_id": "S-11b744", "turn": 1, "step": "plan.think"}
+{"ts": 1796826133.72, "kind": "tool_call", "session_id": "S-11b744", "turn": 1, "tool": "check_room_availability", "args": {"date": "2026-01-20", "start": "10:00", "end": "11:00"}, "ok": true, "result": "[OK] 5 room(s) free: Kestrel (cap 4, fl 5), Merlin (cap 8, fl 5), Harrier (cap 2, fl 5), Osprey (cap 12, fl 6), Kite (cap 6, fl 6)", "latency_ms": 1.8, "attempt": 1}
+{"ts": 1796826133.721, "system": 370, "tools": 180, "memory": 0, "instruction": 68, "state": 243, "history": 13, "total": 874, "budget": 3600, "kind": "lifecycle", "session_id": "S-11b744", "turn": 1, "step": "budget"}
+{"ts": 1796826133.721, "kind": "llm_call", "session_id": "S-11b744", "turn": 1, "model": "mock-rules-v1", "purpose": "react", "prompt_tokens": 884, "completion_tokens": 43, "total_tokens": 927, "latency_ms": 0.1, "temperature": 0.1, "ok": true}
+{"ts": 1796826133.723, "i": 2, "thought": "report availability", "tool": null, "kind": "lifecycle", "session_id": "S-11b744", "turn": 1, "step": "plan.think"}

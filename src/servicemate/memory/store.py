@@ -64,14 +64,14 @@ class MemoryStore:
         self.conn.commit()
         return {"action": action, "key": key, "scope": scope}
 
-    def forget(self, key: str) -> int:
-        """Remove a fact everywhere it is stored for THIS member (private) or
-        the account (shared). Returns rows removed (Task 4c 'forget')."""
+    def forget(self, key: str, *, scope: str | None = None) -> int:
+        """Remove visible facts by key, optionally restricted to one scope."""
         cur = self.conn.execute(
             """DELETE FROM memory_facts
                WHERE account_id=? AND key=?
+                 AND (? IS NULL OR scope = ?)
                  AND (member_id = ? OR member_id IS NULL)""",
-            (self.account_id, key, self.member_id),
+            (self.account_id, key, scope, scope, self.member_id),
         )
         self.conn.commit()
         return cur.rowcount

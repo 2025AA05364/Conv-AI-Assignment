@@ -1,4 +1,9 @@
 """Task 4 evidence: shared/private separation, change, forget, persistence."""
+from contextlib import closing
+
+import pytest
+
+from servicemate.app import start_session
 from servicemate.db.database import get_conn, reset_db, seed
 from servicemate.memory.store import MemoryStore
 from servicemate.memory.short_term import make_short_term
@@ -31,6 +36,38 @@ def test_forget_removes_everywhere(conn):
     assert m.forget("preference") == 1
     assert all(f["key"] != "preference" for f in m.visible_facts())
     assert m.forget("preference") == 0          # idempotent
+
+
+@pytest.mark.parametrize("forgotten", ["quiet rooms", "video conferencing"])
+def test_forget_only_matching_scope_after_restart(tmp_path, forgotten):
+    db = tmp_path / "scoped-forget.db"
+    with closing(get_conn(db)) as conn:
+        reset_db(conn)
+        seed(conn)
+        aarav = MemoryStore(conn, "ACC-100", "MEM-1")
+        diya = MemoryStore(conn, "ACC-100", "MEM-2")
+        aarav.save_fact("preference", "quiet rooms", scope="private")
+        aarav.save_fact("preference", "video conferencing", scope="shared")
+        diya.save_fact("preference", "window seats", scope="private")
+        agent = start_session(member_id="MEM-1", backend="mock", conn=conn)
+        reply = agent.handle_turn(f"Forget {forgotten}")
+        assert "1 item(s)" in reply
+
+    with closing(get_conn(db)) as conn:
+        aarav = start_session(member_id="MEM-1", backend="mock", conn=conn)
+        diya = start_session(member_id="MEM-2", backend="mock", conn=conn)
+        aarav_recall = aarav.handle_turn("What do you remember about me?")
+        diya_recall = diya.handle_turn("What do you remember about me?")
+        assert forgotten not in aarav_recall
+        assert "quiet rooms" not in diya_recall
+        assert "window seats" in diya_recall
+        assert "window seats" not in aarav_recall
+        if forgotten == "quiet rooms":
+            assert "video conferencing" in aarav_recall
+            assert "video conferencing" in diya_recall
+        else:
+            assert "quiet rooms" in aarav_recall
+            assert forgotten not in diya_recall
 
 
 def test_memory_survives_restart(tmp_path):
