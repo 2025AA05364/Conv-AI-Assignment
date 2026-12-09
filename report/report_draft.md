@@ -133,7 +133,7 @@ Tolerant parser success: 1/5 (20%). `recover_step` safe output: **5/5 (100%)**. 
 | 0.3 | 1.00 | 0.80 |
 | 0.7 | 1.00 | 0.60 |
 
-T=0.1 chosen for NLU and ReAct steps. Mock is deterministic at all temperatures; Gemini shows degradation at T≥0.3 (recovery path triggered).
+These are the original JSON parsing results. The updated sweep uses the same NLU prompt as the application and logs each call. In a fresh mock run, all five responses at each temperature parsed and passed schema validation, with zero API errors. The deterministic mock results do not distinguish the temperatures. The updated schema check has not been rerun on Gemini.
 
 ---
 
@@ -216,12 +216,12 @@ Retrieval query: `WHERE account_id = ? AND (member_id = ? OR member_id IS NULL)`
 
 ### 4b. Short-term memory — window vs summary-buffer
 
-| Strategy | Tokens used | Turns kept | Turns forgotten |
-|---|---|---|---|
-| **Window** (default, n=4) | 48 | 4 | 6 |
-| Summary-buffer | 136 | 5 | 6 |
+| Strategy | Tokens used | Verbatim messages kept | Verbatim messages dropped | Details retained |
+|---|---|---|---|---|
+| Window | 21 | 4 | 6 | 2 of 5 |
+| Summary-buffer | 85 | 4 | 6 | 4 of 5 |
 
-Window memory is preferred: lower token cost, fewer prompt errors from accumulated context. Summary-buffer keeps one extra turn but triples token cost (136 vs 48) due to the compressed summary string.
+Both strategies replayed the same ten-message room booking conversation with a four-message window. Both retained the room and time. The 240-character summary also retained capacity and video conferencing, while the earlier wheelchair-access requirement was absent from both contexts. The window used fewer tokens on this transcript.
 
 ### 4c. Long-term memory retrieval — keyword+recency vs recency-only
 
@@ -349,17 +349,37 @@ Scored on three criteria (1=fail, 2=partial, 3=full):
 - Multi-modal input (photo of broken equipment to auto-fill maintenance ticket)
 - Role-based access: managers can see/cancel any member's booking
 
-### 7c. Screenshots from Prayogshala (JupyterLab / BITS)
+### 7c. Evidence appendix
 
-*Screenshots to be added after Prayogshala run. Required: (1) Streamlit booking confirmation, (2) memory recall after restart, (3) CLI bad-input handling, (4) demo.ipynb output cell.*
+The excerpts below are from a local mock run of `python -X utf8 scripts/evidence.py` against a fresh SQLite database. Prayogshala screenshots still need to be attached.
 
-**[PLACEHOLDER — Screenshot 1: Streamlit booking confirmation flow]**
+**Confirmation before a change**
 
-**[PLACEHOLDER — Screenshot 2: Memory recall after restart (private pref persists)]**
+```text
+bot> Book Kestrel on 2026-01-20 10:00-11:00 for you. Shall I go ahead? (yes/no)
+PROOF: bookings in DB before 'yes' = 0  (nothing written yet)
+you> yes
+PROOF: bookings in DB after 'yes'  = BK-28b945e3 status=booked
+```
 
-**[PLACEHOLDER — Screenshot 3: CLI handling of invalid time input]**
+**Recovery from invalid input**
 
-**[PLACEHOLDER — Screenshot 4: demo.ipynb — full session output]**
+```text
+you> book a room on 2026-01-28 from 25:00 to 26:00
+bot> Could you tell me what start time, what end time?
+you> book Kestrel on 2026-01-28 from 10:00 to 11:00
+bot> Book Kestrel on 2026-01-28 10:00-11:00 for you. Shall I go ahead? (yes/no)
+you> no
+PROOF: active bookings after declining = 1
+```
+
+**Memory after reopening SQLite**
+
+```text
+--- program restarts (fresh agent, later date) ---
+you> what do you remember about me?
+bot> About you: preference=ground-floor rooms
+```
 
 ### Reproducibility
 
@@ -377,7 +397,7 @@ python scripts/evidence.py         # confirmation gate, failure, restart, lifecy
 
 ## AI Disclosure
 
-This project was developed by the four team members listed above. Claude (Anthropic) was used as a programming assistant for boilerplate generation, debugging, and code review during development. All design decisions, architecture choices, evaluation methodology, and experimental results were conceived and verified by the team. The final code, report, and experimental evidence represent the team's own work and understanding.
+Claude (Anthropic) assisted with boilerplate, debugging, and code review during the original development. Codex assisted with the follow-up code changes, regression tests, evaluation runs, and report updates described in this draft.
 
 ---
 
@@ -396,4 +416,10 @@ Each percentage represents the fraction of the member's assigned component that 
 | Task 7 — Evaluation & report | 100% | 100% | 100% | 100% |
 | Task 8 — Demo video | 100% | 100% | 100% | 100% |
 
-**Note:** The 100% per cell means each assigned component was completed to the team's satisfaction. Commit history in the GitHub repository (tagged `assignment-1`) provides member-level attribution for specific files and functions. Video timestamps for each member's walkthrough section will be added once the demo recording is finalised.
+| Student | Follow-up contribution | Files | GitHub commit |
+|---|---|---|---|
+| Mohit Gupta (2025AA05268) | Scoped forgetting and restart tests (Tasks 4(c), 4(d), and 6) | `agent.py`, `memory/store.py`, `test_memory.py` | [3018e4c](https://github.com/2025AA05364/Conv-AI-Assignment/commit/3018e4c557c29d5727c4a1adfc3cfe859ba7f8db) |
+| Mohit Gupta (2025AA05268) | Bounded summary, memory comparison, and malformed tool recovery (Tasks 4(b) and 2(c)) | `memory/short_term.py`, `evaluate.py`, `structured.py`, `test_memory.py`, `test_agent.py` | [d0be111](https://github.com/2025AA05364/Conv-AI-Assignment/commit/d0be1114c17f29f1ebc8c8d4ce795dcb8321b741) |
+| Mohit Gupta (2025AA05268) | Rebooking, interrupted confirmation recovery, and prompt budgeting (Tasks 3(a), 3(d), and 4(e)) | `agent.py`, `baseline.py`, `tools/facilities.py`, `test_agent.py`, `test_restart.py`, `test_tools.py` | [e258c17](https://github.com/2025AA05364/Conv-AI-Assignment/commit/e258c172ed1b39a509754c9732c4b446f8f9855f) |
+
+Add each member's demo timestamp and peer-review evidence after the team confirms those details.

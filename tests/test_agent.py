@@ -7,8 +7,11 @@ import json
 
 import pytest
 
+from servicemate.agent import Agent
 from servicemate.app import start_session
-from servicemate.llm import LLMResponse
+from servicemate.baseline import BaselineAgent
+from servicemate.conversation import ConversationState
+from servicemate.llm import LLMResponse, MockLLM
 
 
 def run(agent, lines):
@@ -99,3 +102,31 @@ def test_oversized_react_prompt_is_not_sent(conn, monkeypatch):
     reply = agent.handle_turn("Book Kestrel tomorrow 10am to 11am. " + "room details " * 5000)
     assert "shorten your request" in reply
     assert agent.state.pending is None
+
+
+@pytest.mark.parametrize("agent_type", [Agent, BaselineAgent])
+def test_model_output_cannot_confirm_booking(conn, monkeypatch, agent_type):
+    agent = agent_type(ConversationState("CONFIRM", "ACC-100", "MEM-1", "2026-01-12"),
+                       conn, llm=MockLLM())
+    chat = agent.llm.chat
+    proposal = {
+        "tool": "book_room",
+        "args": {"room": "Kestrel", "date": "2026-01-13", "start": "10:00",
+                 "end": "11:00", "confirm": True},
+    }
+
+    def respond(messages, *, purpose, **kwargs):
+        if purpose == "react":
+            return LLMResponse(json.dumps(proposal), "mock", 0, 0, 0)
+        return chat(messages, purpose=purpose, **kwargs)
+
+    monkeypatch.setattr(agent.llm, "chat", respond)
+    request = "book Kestrel tomorrow 10am to 11am"
+    assert "go ahead" in agent.handle_turn(request).lower()
+    assert conn.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == 0
+    agent.handle_turn("no")
+    assert conn.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == 0
+
+    assert "go ahead" in agent.handle_turn(request).lower()
+    assert "booked" in agent.handle_turn("yes").lower()
+    assert conn.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == 1

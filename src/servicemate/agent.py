@@ -99,7 +99,7 @@ class Agent:
         return reply
 
     # -- understand ---------------------------------------------------------
-    def _run_nlu(self, user_text: str) -> NLU:
+    def _nlu_messages(self, user_text: str) -> list[dict]:
         s = self.state
         lead = getattr(self, "nlu_instruction", None) or (
             "Extract the user's request as JSON with keys: intent, entities, "
@@ -119,8 +119,11 @@ class Agent:
                 'User: "book a room" -> '
                 '{"intent":"book_room","entities":{},"missing":["date","start","end"],'
                 '"out_of_scope":false,"requires_confirmation":true}')
-        messages = [{"role": "system", "content": sys}, {"role": "user", "content": user_text}]
-        resp = self._call_llm(messages, purpose="nlu")
+        return [{"role": "system", "content": sys}, {"role": "user", "content": user_text}]
+
+    def _run_nlu(self, user_text: str) -> NLU:
+        s = self.state
+        resp = self._call_llm(self._nlu_messages(user_text), purpose="nlu")
         if not resp.ok:
             detail = resp.raw.get("detail") or resp.raw.get("error") or "API error"
             self.log.lifecycle(session_id=s.session_id, turn=s.turn, step="understand.llm_error",
@@ -290,10 +293,13 @@ class Agent:
         return ToolContext(conn=self.conn, account_id=s.account_id, member_id=s.member_id,
                            session_date=session_date or s.session_date, session_id=s.session_id)
 
-    def _run_tool(self, name: str, args: dict, attempt: int = 1, *, session_date: str | None = None):
+    def _run_tool(self, name: str, args: dict, attempt: int = 1, *,
+                  session_date: str | None = None, confirmed: bool = False):
         tool = get_tool(name)
         if tool is None:
             return None
+        if tool.is_write:
+            args = {**args, "confirm": confirmed}
         s = self.state
         t0 = time.perf_counter()
         try:
@@ -327,7 +333,7 @@ class Agent:
                 reply = f"Got it — I'll remember that ({res['action']})."
             else:
                 result = self._run_tool(pending.tool, pending.args,
-                                        session_date=pending.payload.get("session_date"))
+                                        session_date=pending.payload.get("session_date"), confirmed=True)
                 if result and result.ok:
                     reply = result.message
                 else:
@@ -380,12 +386,13 @@ class Agent:
         return "Okay."
 
     # -- llm wrapper --------------------------------------------------------
-    def _call_llm(self, messages, *, purpose: str):
+    def _call_llm(self, messages, *, purpose: str, temperature: float | None = None):
         s = self.state
-        resp = self.llm.chat(messages, temperature=CONFIG.temperature, purpose=purpose)
+        temperature = CONFIG.temperature if temperature is None else temperature
+        resp = self.llm.chat(messages, temperature=temperature, purpose=purpose)
         self.log.llm_call(session_id=s.session_id, turn=s.turn, model=resp.model, purpose=purpose,
                           prompt_tokens=resp.prompt_tokens, completion_tokens=resp.completion_tokens,
-                          latency_ms=resp.latency_ms, temperature=CONFIG.temperature, ok=resp.ok)
+                          latency_ms=resp.latency_ms, temperature=temperature, ok=resp.ok)
         if not resp.ok:
             self.log.lifecycle(session_id=s.session_id, turn=s.turn, step="llm.error",
                                detail={"model": resp.model})

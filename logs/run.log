@@ -965,3 +965,23 @@
 {"ts": 1796833550.994, "system": 370, "tools": 180, "memory": 0, "instruction": 68, "state": 226, "history": 75, "total": 919, "budget": 3600, "kind": "lifecycle", "session_id": "S-6cdc61", "turn": 3, "step": "budget"}
 {"ts": 1796833550.994, "kind": "llm_call", "session_id": "S-6cdc61", "turn": 3, "model": "mock-rules-v1", "purpose": "react", "prompt_tokens": 940, "completion_tokens": 43, "total_tokens": 983, "latency_ms": 0.1, "temperature": 0.1, "ok": true}
 {"ts": 1796833550.995, "i": 2, "thought": "report availability", "tool": null, "kind": "lifecycle", "session_id": "S-6cdc61", "turn": 3, "step": "plan.think"}
+{"ts": 1796834026.57, "len": 7, "kind": "lifecycle", "session_id": "S-6cdc61", "turn": 4, "step": "understand.input"}
+{"ts": 1796834026.578, "kind": "llm_call", "session_id": "S-6cdc61", "turn": 4, "model": "mock-rules-v1", "purpose": "nlu", "prompt_tokens": 93, "completion_tokens": 31, "total_tokens": 124, "latency_ms": 0.2, "temperature": 0.1, "ok": true}
+{"ts": 1796834026.579, "intent": "unknown", "missing": [], "kind": "lifecycle", "session_id": "S-6cdc61", "turn": 4, "step": "understand.nlu"}
+{"ts": 1796834026.58, "system": 370, "tools": 180, "memory": 0, "instruction": 68, "state": 72, "history": 95, "total": 785, "budget": 3600, "kind": "lifecycle", "session_id": "S-6cdc61", "turn": 4, "step": "budget"}
+{"ts": 1796834026.581, "kind": "llm_call", "session_id": "S-6cdc61", "turn": 4, "model": "mock-rules-v1", "purpose": "react", "prompt_tokens": 810, "completion_tokens": 37, "total_tokens": 847, "latency_ms": 0.0, "temperature": 0.1, "ok": true}
+{"ts": 1796834026.582, "i": 1, "thought": "unknown", "tool": null, "kind": "lifecycle", "session_id": "S-6cdc61", "turn": 4, "step": "plan.think"}
+{"ts": 1796834035.174, "len": 4, "kind": "lifecycle", "session_id": "S-6cdc61", "turn": 5, "step": "understand.input"}
+{"ts": 1796834035.176, "kind": "llm_call", "session_id": "S-6cdc61", "turn": 5, "model": "mock-rules-v1", "purpose": "nlu", "prompt_tokens": 92, "completion_tokens": 32, "total_tokens": 124, "latency_ms": 0.1, "temperature": 0.1, "ok": true}
+{"ts": 1796834035.177, "intent": "book_room", "missing": ["date", "start", "end"], "kind": "lifecycle", "session_id": "S-6cdc61", "turn": 5, "step": "understand.nlu"}
+{"ts": 1796834035.179, "system": 370, "tools": 180, "memory": 0, "instruction": 68, "state": 73, "history": 92, "total": 783, "budget": 3600, "kind": "lifecycle", "session_id": "S-6cdc61", "turn": 5, "step": "budget"}
+{"ts": 1796834035.18, "kind": "llm_call", "session_id": "S-6cdc61", "turn": 5, "model": "mock-rules-v1", "purpose": "react", "prompt_tokens": 807, "completion_tokens": 35, "total_tokens": 842, "latency_ms": 0.0, "temperature": 0.1, "ok": true}
+{"ts": 1796834035.181, "i": 1, "thought": "check availability first", "tool": "check_room_availability", "kind": "lifecycle", "session_id": "S-6cdc61", "turn": 5, "step": "plan.think"}
+{"ts": 1796834035.183, "kind": "tool_call", "session_id": "S-6cdc61", "turn": 5, "tool": "check_room_availability", "args": {"date": "2026-01-20", "start": "10:00", "end": "11:00"}, "ok": true, "result": "[OK] 5 room(s) free: Kestrel (cap 4, fl 5), Merlin (cap 8, fl 5), Harrier (cap 2, fl 5), Osprey (cap 12, fl 6), Kite (cap 6, fl 6)", "latency_ms": 1.0, "attempt": 1}
+{"ts": 1796834035.184, "system": 370, "tools": 180, "memory": 0, "instruction": 68, "state": 225, "history": 92, "total": 935, "budget": 3600, "kind": "lifecycle", "session_id": "S-6cdc61", "turn": 5, "step": "budget"}
+{"ts": 1796834035.184, "kind": "llm_call", "session_id": "S-6cdc61", "turn": 5, "model": "mock-rules-v1", "purpose": "react", "prompt_tokens": 959, "completion_tokens": 33, "total_tokens": 992, "latency_ms": 0.1, "temperature": 0.1, "ok": true}
+{"ts": 1796834035.185, "i": 2, "thought": "book Kestrel", "tool": "book_room", "kind": "lifecycle", "session_id": "S-6cdc61", "turn": 5, "step": "plan.think"}
+{"ts": 1796834035.186, "kind": "tool_call", "session_id": "S-6cdc61", "turn": 5, "tool": "book_room", "args": {"room": "Kestrel", "date": "2026-01-20", "start": "10:00", "end": "11:00"}, "ok": true, "result": "[CONFIRM] Please confirm this booking.", "latency_ms": 0.4, "attempt": 1}
+{"ts": 1796834042.452, "len": 3, "kind": "lifecycle", "session_id": "S-6cdc61", "turn": 6, "step": "understand.input"}
+{"ts": 1796834042.459, "kind": "lifecycle", "session_id": "S-6cdc61", "turn": 6, "step": "confirm.yes"}
+{"ts": 1796834042.467, "kind": "tool_call", "session_id": "S-6cdc61", "turn": 6, "tool": "book_room", "args": {"room": "Kestrel", "date": "2026-01-20", "start": "10:00", "end": "11:00", "confirm": true}, "ok": true, "result": "[OK] Booked Kestrel on 2026-01-20 10:00-11:00. Ref BK-1b2c8689.", "latency_ms": 6.4, "attempt": 1}

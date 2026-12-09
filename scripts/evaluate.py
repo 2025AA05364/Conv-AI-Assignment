@@ -26,6 +26,7 @@ from __future__ import annotations
 import sys
 import time
 from pathlib import Path
+from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -33,11 +34,11 @@ sys.path.insert(0, str(ROOT / "src"))
 from servicemate.app import start_session                       # noqa: E402
 from servicemate.baseline import BaselineAgent                  # noqa: E402
 from servicemate.conversation import ConversationState          # noqa: E402
-from servicemate.db.database import get_conn, reset_db, seed    # noqa: E402
+from servicemate.db.database import ensure_seeded, get_conn, reset_db, seed  # noqa: E402
 from servicemate.llm import get_llm                             # noqa: E402
 from servicemate.logging_util import RunLogger                   # noqa: E402
 from servicemate.memory.short_term import make_short_term       # noqa: E402
-from servicemate.structured import parse_json, recover_step     # noqa: E402
+from servicemate.structured import ParseError, parse_json, recover_step, validate_nlu  # noqa: E402
 
 # -- A. NLU labelled set ----------------------------------------------------
 NLU_CASES = [
@@ -561,43 +562,46 @@ def eval_response_quality():
 
 # -- G. Temperature / generation settings (Task 2d) -------------------------
 def eval_temperature():
-    """Check JSON-valid rate across temperatures for structured (NLU) turns.
-
-    For each temperature, run the same NLU utterance N_REPS times and count
-    how many replies parse without needing the recovery path.
-
-    On the mock backend every output is deterministic and always valid → 100%
-    at every temperature (expected). Under Gemini, higher temperatures raise
-    the malformed rate; this motivates the choice of T=0.1 for NLU/planning.
-    """
-    from servicemate.structured import parse_json
-    N_REPS = 5
-    TEMPERATURES = [0.0, 0.1, 0.3, 0.7]
-    TEST_UTT = "book Kestrel on 2026-01-20 from 10:00 to 11:00"
+    """Compare JSON parsing and NLU schema validity using the live NLU prompt."""
+    repetitions = 5
+    temperatures = (0.0, 0.1, 0.3, 0.7)
+    request = "book Kestrel on 2026-01-20 from 10:00 to 11:00"
+    fields = {"intent": str, "entities": dict, "missing": list,
+              "out_of_scope": bool, "requires_confirmation": bool}
     results = {}
-    conn = get_conn(); reset_db(conn); seed(conn)
-    for temp in TEMPERATURES:
-        valid = 0
-        for _ in range(N_REPS):
-            agent = start_session(member_id="MEM-1", session_date="2026-01-12",
-                                  conn=conn, session_id="TEMP")
-            agent.llm.chat  # ensure agent is live
-            # call LLM directly with the NLU prompt at the given temperature
-            msgs = [
-                {"role": "system", "content": "Extract intent and entities as JSON."},
-                {"role": "user", "content": TEST_UTT},
-            ]
-            resp = agent.llm.chat(msgs, temperature=temp, purpose="nlu")
-            if not resp.ok or not resp.text:
-                pass  # API error counts as invalid JSON
-            else:
+    ensure_seeded()
+    conn = get_conn()
+    try:
+        agent = start_session(member_id="MEM-1", session_date="2026-01-12",
+                              conn=conn, session_id=f"TEMP-{uuid4().hex}")
+        messages = agent._nlu_messages(request)
+        for temperature in temperatures:
+            parsed = valid = api_errors = 0
+            for _ in range(repetitions):
+                agent.state.turn += 1
+                resp = agent._call_llm(messages, purpose="nlu", temperature=temperature)
+                if not resp.ok:
+                    api_errors += 1
+                    continue
                 try:
                     obj = parse_json(resp.text)
-                    if obj is not None:
+                except ParseError:
+                    continue
+                parsed += 1
+                if all(isinstance(obj.get(key), expected) for key, expected in fields.items()):
+                    _, errors = validate_nlu(obj)
+                    if not errors and all(isinstance(item, str) for item in obj["missing"]):
                         valid += 1
-                except Exception:
-                    pass
-        results[temp] = {"valid_rate": round(valid / N_REPS, 2), "n": N_REPS}
+            results[temperature] = {
+                "valid_rate": round(parsed / repetitions, 2),
+                "schema_valid_rate": round(valid / repetitions, 2),
+                "api_errors": api_errors,
+                "n": repetitions,
+            }
+            agent.log.event("nlu_temperature_eval", session_id=agent.state.session_id,
+                            temperature=temperature, **results[temperature])
+    finally:
+        conn.close()
     return results
 
 
@@ -707,10 +711,10 @@ def main() -> int:
 
     print("\n== G. Temperature / generation settings (Task 2d) ==")
     t = eval_temperature()
-    print(f"  {'temp':>6s} {'json_valid_rate':>16s}  (N={list(t.values())[0]['n']})")
+    print(f"  {'temp':>6s} {'JSON parsed':>12s} {'Valid schema':>12s} {'API errors':>10s}"
+          f"  (N={list(t.values())[0]['n']})")
     for temp, r in sorted(t.items()):
-        print(f"  {temp:>6.1f} {r['valid_rate']:>16.2f}")
-    print("  (mock: always 100% — deterministic; real sweep needs Gemini)")
+        print(f"  {temp:>6.1f} {r['valid_rate']:>12.0%} {r['schema_valid_rate']:>12.0%} {r['api_errors']:>10d}")
 
     print("\n== H. Recovery rate (Task 2c) ==")
     rec = eval_recovery()
