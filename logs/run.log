@@ -985,3 +985,13 @@
 {"ts": 1796834042.452, "len": 3, "kind": "lifecycle", "session_id": "S-6cdc61", "turn": 6, "step": "understand.input"}
 {"ts": 1796834042.459, "kind": "lifecycle", "session_id": "S-6cdc61", "turn": 6, "step": "confirm.yes"}
 {"ts": 1796834042.467, "kind": "tool_call", "session_id": "S-6cdc61", "turn": 6, "tool": "book_room", "args": {"room": "Kestrel", "date": "2026-01-20", "start": "10:00", "end": "11:00", "confirm": true}, "ok": true, "result": "[OK] Booked Kestrel on 2026-01-20 10:00-11:00. Ref BK-1b2c8689.", "latency_ms": 6.4, "attempt": 1}
+{"ts": 1796834537.187, "len": 21, "kind": "lifecycle", "session_id": "S-b96a42", "turn": 1, "step": "understand.input"}
+{"ts": 1796834537.192, "kind": "llm_call", "session_id": "S-b96a42", "turn": 1, "model": "mock-rules-v1", "purpose": "nlu", "prompt_tokens": 96, "completion_tokens": 28, "total_tokens": 124, "latency_ms": 1.7, "temperature": 0.1, "ok": true}
+{"ts": 1796834537.193, "intent": "list_bookings", "missing": [], "kind": "lifecycle", "session_id": "S-b96a42", "turn": 1, "step": "understand.nlu"}
+{"ts": 1796834537.194, "system": 370, "tools": 180, "memory": 0, "instruction": 68, "state": 55, "history": 5, "total": 678, "budget": 3600, "kind": "lifecycle", "session_id": "S-b96a42", "turn": 1, "step": "budget"}
+{"ts": 1796834537.195, "kind": "llm_call", "session_id": "S-b96a42", "turn": 1, "model": "mock-rules-v1", "purpose": "react", "prompt_tokens": 689, "completion_tokens": 17, "total_tokens": 706, "latency_ms": 0.0, "temperature": 0.1, "ok": true}
+{"ts": 1796834537.195, "i": 1, "thought": "list bookings", "tool": "list_my_bookings", "kind": "lifecycle", "session_id": "S-b96a42", "turn": 1, "step": "plan.think"}
+{"ts": 1796834537.197, "kind": "tool_call", "session_id": "S-b96a42", "turn": 1, "tool": "list_my_bookings", "args": {}, "ok": true, "result": "[OK] Your bookings: BK-1b2c8689: Kestrel 2026-01-20 10:00-11:00", "latency_ms": 0.4, "attempt": 1}
+{"ts": 1796834537.198, "system": 370, "tools": 180, "memory": 0, "instruction": 68, "state": 154, "history": 5, "total": 777, "budget": 3600, "kind": "lifecycle", "session_id": "S-b96a42", "turn": 1, "step": "budget"}
+{"ts": 1796834537.199, "kind": "llm_call", "session_id": "S-b96a42", "turn": 1, "model": "mock-rules-v1", "purpose": "react", "prompt_tokens": 788, "completion_tokens": 22, "total_tokens": 810, "latency_ms": 0.0, "temperature": 0.1, "ok": true}
+{"ts": 1796834537.199, "i": 2, "thought": "done", "tool": null, "kind": "lifecycle", "session_id": "S-b96a42", "turn": 1, "step": "plan.think"}

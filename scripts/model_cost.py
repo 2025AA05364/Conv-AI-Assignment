@@ -31,8 +31,9 @@ LOG = ROOT / "logs" / "run.log"
 
 def aggregate(log_path: Path):
     per_model = defaultdict(lambda: {"calls": 0, "prompt": 0, "completion": 0, "latency": 0.0})
+    model_turns = defaultdict(set)
     turns = set()
-    for ln in log_path.read_text().splitlines():
+    for ln in log_path.read_text(encoding="utf-8").splitlines():
         try:
             r = json.loads(ln)
         except json.JSONDecodeError:
@@ -44,7 +45,11 @@ def aggregate(log_path: Path):
         m["prompt"] += r.get("prompt_tokens", 0)
         m["completion"] += r.get("completion_tokens", 0)
         m["latency"] += r.get("latency_ms", 0.0)
-        turns.add((r.get("session_id"), r.get("turn")))
+        turn = (r.get("session_id"), r.get("turn"))
+        model_turns[r["model"]].add(turn)
+        turns.add(turn)
+    for model, metrics in per_model.items():
+        metrics["turns"] = len(model_turns[model])
     return per_model, len(turns)
 
 
@@ -85,8 +90,7 @@ def main(argv=None) -> int:
         total_tok = m["prompt"] + m["completion"]
         calls = m["calls"]
         # tokens per *conversation turn* (a turn may make several llm calls)
-        turns_for_model = max(1, measured_turns)
-        tok_per_turn = total_tok / turns_for_model
+        tok_per_turn = total_tok / m["turns"]
         avg_ms = m["latency"] / calls if calls else 0
         price = prices.get(model, 0.0)
         monthly_tokens = tok_per_turn * daily_turns * 30

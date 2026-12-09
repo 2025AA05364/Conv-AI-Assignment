@@ -75,7 +75,18 @@ class Agent:
                 return reply
 
         # 2) understand
+        previous_room = s.slots.get("room")
         nlu = self._run_nlu(user_text)
+        if s.booking_missing:
+            if (nlu.intent == "unknown" and not nlu.out_of_scope
+                    and any(nlu.entities.get(field) for field in s.booking_missing)):
+                nlu.intent = "book_room"
+                nlu.requires_confirmation = True
+            if (nlu.intent != "book_room" or nlu.out_of_scope
+                    or (previous_room and nlu.entities.get("room", previous_room) != previous_room)):
+                s.clear_task_slots()
+                s.merge_slots(nlu.entities)
+            s.booking_missing = ()
         self._fill_domain_slots(nlu, user_text)
 
         # 3) memory intents handled directly
@@ -164,9 +175,9 @@ class Agent:
         for step_i in range(1, MAX_REACT_STEPS + 1):
             step = self._decide(nlu, scratchpad, user_text)
             self.log.lifecycle(session_id=s.session_id, turn=s.turn, step="plan.think",
-                               detail={"i": step_i, "thought": step.thought, "tool": step.tool})
+                               detail={"i": step_i, "tool": step.tool})
             if step.ask_user:
-                return step.ask_user
+                return self._ask_for_details(nlu, step.ask_user)
             if step.final is not None:
                 return step.final
             if step.tool is None:
@@ -210,6 +221,13 @@ class Agent:
                            detail={"reason": "max_steps"})
         last = scratchpad[-1]["message"] if scratchpad else "I couldn't complete that in time."
         return last
+
+    def _ask_for_details(self, nlu: NLU, question: str) -> str:
+        if nlu.intent == "book_room" and not nlu.out_of_scope:
+            self.state.booking_missing = tuple(
+                field for field in ("date", "start", "end") if not self.state.slots.get(field)
+            )
+        return question
 
     def _decide(self, nlu: NLU, scratchpad: list[dict], user_text: str) -> Step:
         s = self.state
@@ -312,7 +330,8 @@ class Agent:
             result = ToolResult(ok=False, message=f"Tool error: {e}")
         latency = (time.perf_counter() - t0) * 1000
         self.log.tool_call(session_id=s.session_id, turn=s.turn, tool=name, args=args,
-                           ok=result.ok, result_summary=result.summary(), latency_ms=latency, attempt=attempt)
+                           ok=result.ok, needs_confirmation=result.needs_confirmation,
+                           latency_ms=latency, attempt=attempt)
         return result
 
     # -- confirmation -------------------------------------------------------

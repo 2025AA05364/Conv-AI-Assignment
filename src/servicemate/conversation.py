@@ -32,6 +32,7 @@ class ConversationState:
     slots: dict = field(default_factory=dict)
     pending: PendingAction | None = None
     short_term: ShortTermMemory = field(default_factory=lambda: make_short_term("window", window=6))
+    booking_missing: tuple[str, ...] = ()
 
     def merge_slots(self, entities: dict) -> None:
         for k, v in entities.items():
@@ -42,11 +43,13 @@ class ConversationState:
         """Drop per-task slots once a task completes, keep nothing sticky that
         could leak into the next unrelated request."""
         self.slots = {}
+        self.booking_missing = ()
 
     def snapshot(self) -> dict:
         return {
             "turn": self.turn,
             "slots": dict(self.slots),
+            "booking_missing": list(self.booking_missing),
             "pending": self.pending.description if self.pending else None,
             "short_term_turns": len(self.short_term.render()),
             "short_term_tokens": self.short_term.token_cost(),

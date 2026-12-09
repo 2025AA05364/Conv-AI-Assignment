@@ -21,7 +21,7 @@ class BaselineAgent(Agent):
         self.log.lifecycle(session_id=s.session_id, turn=s.turn, step="baseline.decide",
                            detail={"tool": step.tool})
         if step.ask_user:
-            return step.ask_user
+            return self._ask_for_details(nlu, step.ask_user)
         if step.final is not None:
             return step.final
         if step.tool is None:

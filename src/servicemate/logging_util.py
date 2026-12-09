@@ -24,7 +24,8 @@ from .config import CONFIG
 _LOCK = threading.Lock()
 
 # Fields whose values must never appear in the log in clear text.
-_SENSITIVE_KEYS = {"name", "member_name", "address", "email", "phone", "note", "description", "value", "text", "preference"}
+_SENSITIVE_KEYS = {"name", "member_name", "address", "email", "phone", "note", "description",
+                   "location", "value", "text", "preference"}
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _PHONE_RE = re.compile(r"\b\d{10}\b|\+\d{6,}")
 
@@ -95,12 +96,13 @@ class RunLogger:
         }, extra))
 
     def tool_call(self, *, session_id: str, turn: int, tool: str, args: dict,
-                  ok: bool, result_summary: str, latency_ms: float,
+                  ok: bool, latency_ms: float, needs_confirmation: bool = False,
                   attempt: int = 1, extra: dict | None = None) -> None:
         self._write(self._merge({
             "kind": "tool_call", "session_id": session_id, "turn": turn,
             "tool": tool, "args": redact(args), "ok": ok,
-            "result": result_summary[:200], "latency_ms": round(latency_ms, 1),
+            "result": "confirmation_required" if needs_confirmation else ("ok" if ok else "error"),
+            "latency_ms": round(latency_ms, 1),
             "attempt": attempt,
         }, extra))
 

@@ -55,6 +55,29 @@ def test_multistep_availability_then_book(conn):
     assert conn.execute("SELECT COUNT(*) c FROM bookings WHERE status='booked'").fetchone()["c"] == 1
 
 
+def test_booking_continues_after_time_only_reply(conn):
+    agent = start_session(member_id="MEM-1", session_date="2026-02-01", backend="mock", conn=conn)
+    assert "start time" in agent.handle_turn("Book Harrier on 2026-02-09").lower()
+    assert set(agent.state.booking_missing) == {"start", "end"}
+    assert "go ahead" in agent.handle_turn("from 09:00 to 10:00").lower()
+    assert conn.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == 0
+    assert "booked" in agent.handle_turn("yes").lower()
+    row = conn.execute(
+        "SELECT r.name, b.date, b.start, b.end FROM bookings b JOIN rooms r USING (room_id)"
+    ).fetchone()
+    assert tuple(row) == ("Harrier", "2026-02-09", "09:00", "10:00")
+
+
+def test_new_request_ends_booking_clarification(conn):
+    agent = start_session(member_id="MEM-1", backend="mock", conn=conn)
+    agent.handle_turn("Book Harrier on 2026-02-09")
+    assert "no active bookings" in agent.handle_turn("What are my bookings?").lower()
+    assert agent.state.booking_missing == ()
+    agent.handle_turn("from 09:00 to 10:00")
+    assert agent.state.pending is None
+    assert conn.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] == 0
+
+
 def test_consent_before_saving_preference(conn):
     a = start_session(member_id="MEM-1", session_date="2026-01-12", backend="mock",
                       conn=conn, session_id="E5")
