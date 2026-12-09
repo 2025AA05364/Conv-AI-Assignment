@@ -33,6 +33,21 @@ def test_book_is_idempotent(conn):
     assert conn.execute("SELECT COUNT(*) c FROM bookings").fetchone()["c"] == 1
 
 
+def test_cancelled_slot_can_be_booked_again(conn):
+    context = ctx(conn)
+    args = {"room": "Kestrel", "date": "2026-01-12", "start": "10:00", "end": "11:00", "confirm": True}
+    original = _book_room(context, args).data["booking_id"]
+    assert _cancel_booking(context, {"booking_id": original, "confirm": True}).ok
+
+    replacement = _book_room(context, args).data["booking_id"]
+    assert replacement != original
+    assert _book_room(context, args).data == {"booking_id": replacement, "duplicate": True}
+    rows = conn.execute("SELECT booking_id, status FROM bookings").fetchall()
+    assert {row["booking_id"]: row["status"] for row in rows} == {
+        original: "cancelled", replacement: "booked",
+    }
+
+
 def test_double_booking_same_slot_rejected(conn):
     _book_room(ctx(conn), {"room": "Kestrel", "date": "2026-01-12", "start": "10:00", "end": "11:00", "confirm": True})
     r = _book_room(ctx(conn), {"room": "Kestrel", "date": "2026-01-12", "start": "10:30", "end": "11:30", "confirm": True})

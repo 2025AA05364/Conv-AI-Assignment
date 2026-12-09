@@ -85,3 +85,17 @@ def test_malformed_tool_name_asks_for_clarification(conn, monkeypatch, step):
         "Could you rephrase your request?"
     )
     assert agent.state.pending is None
+
+
+def test_oversized_react_prompt_is_not_sent(conn, monkeypatch):
+    agent = start_session(member_id="MEM-1", backend="mock", conn=conn)
+    chat = agent.llm.chat
+
+    def respond(messages, *, purpose, **kwargs):
+        assert purpose != "react"
+        return chat(messages, purpose=purpose, **kwargs)
+
+    monkeypatch.setattr(agent.llm, "chat", respond)
+    reply = agent.handle_turn("Book Kestrel tomorrow 10am to 11am. " + "room details " * 5000)
+    assert "shorten your request" in reply
+    assert agent.state.pending is None

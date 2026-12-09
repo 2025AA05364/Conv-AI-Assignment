@@ -111,25 +111,31 @@ def _book_room(ctx: ToolContext, args: dict) -> ToolResult:
     # Idempotency first: an identical confirmed repeat returns the existing
     # booking rather than being mistaken for a clash with itself.
     key = idem_key(ctx.member_id, "book", room["room_id"], date, start, end)
-    existing = ctx.conn.execute("SELECT booking_id FROM bookings WHERE idem_key=?", (key,)).fetchone()
-    if existing:
-        return ToolResult(ok=True, message=f"Already booked (booking {existing['booking_id']}).",
-                          data={"booking_id": existing["booking_id"], "duplicate": True})
+    with ctx.conn:
+        if not ctx.conn.in_transaction:
+            ctx.conn.execute("BEGIN IMMEDIATE")
+        existing = ctx.conn.execute(
+            "SELECT booking_id, status FROM bookings WHERE idem_key=?", (key,)
+        ).fetchone()
+        if existing and existing["status"] == "booked":
+            return ToolResult(ok=True, message=f"Already booked (booking {existing['booking_id']}).",
+                              data={"booking_id": existing["booking_id"], "duplicate": True})
 
-    if _overlaps(ctx.conn, room["room_id"], date, start, end):
-        return ToolResult(ok=False, message=f"{room['name']} is no longer free for {date} {start}-{end}.")
+        if _overlaps(ctx.conn, room["room_id"], date, start, end):
+            return ToolResult(ok=False, message=f"{room['name']} is no longer free for {date} {start}-{end}.")
 
-    bid = "BK-" + uuid.uuid4().hex[:8]
-    ctx.conn.execute(
-        "INSERT INTO bookings VALUES (?,?,?,?,?,?,?,?,?,?)",
-        (bid, ctx.account_id, ctx.member_id, room["room_id"], date, start, end,
-         "booked", datetime.now(UTC).isoformat(timespec="seconds"), key),
-    )
-    ctx.conn.execute(
-        "INSERT INTO memory_events (account_id, member_id, date, kind, summary) VALUES (?,?,?,?,?)",
-        (ctx.account_id, ctx.member_id, date, "booking", f"Booked {room['name']} {start}-{end}"),
-    )
-    ctx.conn.commit()
+        if existing:
+            ctx.conn.execute("UPDATE bookings SET idem_key=NULL WHERE booking_id=?", (existing["booking_id"],))
+        bid = "BK-" + uuid.uuid4().hex[:8]
+        ctx.conn.execute(
+            "INSERT INTO bookings VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (bid, ctx.account_id, ctx.member_id, room["room_id"], date, start, end,
+             "booked", datetime.now(UTC).isoformat(timespec="seconds"), key),
+        )
+        ctx.conn.execute(
+            "INSERT INTO memory_events (account_id, member_id, date, kind, summary) VALUES (?,?,?,?,?)",
+            (ctx.account_id, ctx.member_id, date, "booking", f"Booked {room['name']} {start}-{end}"),
+        )
     return ToolResult(ok=True, message=f"Booked {room['name']} on {date} {start}-{end}. Ref {bid}.",
                       data={"booking_id": bid, "room": room["name"], "date": date, "start": start, "end": end})
 

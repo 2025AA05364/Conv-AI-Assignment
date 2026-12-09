@@ -191,7 +191,8 @@ class Agent:
             # write needing confirmation -> stop and ask the user
             if result.needs_confirmation:
                 s.pending = PendingAction(kind="tool", description=result.confirmation_preview or "this change",
-                                          tool=step.tool, args={**step.args, "confirm": True})
+                                          tool=step.tool, args={**step.args, "confirm": True},
+                                          payload={"session_date": s.session_date})
                 pending_store.save(self.conn, s.account_id, s.member_id, s.pending)
                 return f"{result.confirmation_preview} Shall I go ahead? (yes/no)"
 
@@ -218,6 +219,8 @@ class Agent:
         }
         messages, breakdown = self._build_react_prompt(state_blob)
         self.log.lifecycle(session_id=s.session_id, turn=s.turn, step="budget", detail=breakdown)
+        if breakdown["total"] > breakdown["budget"]:
+            return Step(ask_user="Could you shorten your request or split it into smaller steps?")
         resp = self._call_llm(messages, purpose="react")
         if not resp.ok:
             detail = resp.raw.get("detail") or resp.raw.get("error") or "API error"
@@ -282,19 +285,19 @@ class Agent:
         return messages, breakdown
 
     # -- tools --------------------------------------------------------------
-    def _tool_ctx(self) -> ToolContext:
+    def _tool_ctx(self, session_date: str | None = None) -> ToolContext:
         s = self.state
         return ToolContext(conn=self.conn, account_id=s.account_id, member_id=s.member_id,
-                           session_date=s.session_date, session_id=s.session_id)
+                           session_date=session_date or s.session_date, session_id=s.session_id)
 
-    def _run_tool(self, name: str, args: dict, attempt: int = 1):
+    def _run_tool(self, name: str, args: dict, attempt: int = 1, *, session_date: str | None = None):
         tool = get_tool(name)
         if tool is None:
             return None
         s = self.state
         t0 = time.perf_counter()
         try:
-            result = tool.func(self._tool_ctx(), args)
+            result = tool.func(self._tool_ctx(session_date), args)
         except ToolError as e:
             from .tools.base import ToolResult
             result = ToolResult(ok=False, message=f"Input problem: {e}")
@@ -316,20 +319,23 @@ class Agent:
             self.log.lifecycle(session_id=s.session_id, turn=s.turn, step="confirm.deny", detail={})
             return "No problem, I won't do that. Anything else?"
         if _AFFIRM.search(user_text):
-            s.pending = None
-            pending_store.clear(self.conn, s.account_id, s.member_id)
             self.log.lifecycle(session_id=s.session_id, turn=s.turn, step="confirm.yes",
                                detail={"kind": pending.kind})
             if pending.kind == "save_pref":
                 res = self.mem.save_fact(pending.payload["key"], pending.payload["value"],
                                          scope=pending.payload["scope"], source="user")
-                s.clear_task_slots()
-                return f"Got it — I'll remember that ({res['action']})."
-            result = self._run_tool(pending.tool, pending.args)
+                reply = f"Got it — I'll remember that ({res['action']})."
+            else:
+                result = self._run_tool(pending.tool, pending.args,
+                                        session_date=pending.payload.get("session_date"))
+                if result and result.ok:
+                    reply = result.message
+                else:
+                    reply = (result.message if result else "That didn't go through.") + " Nothing was changed."
+            pending_store.clear(self.conn, s.account_id, s.member_id)
+            s.pending = None
             s.clear_task_slots()
-            if result and result.ok:
-                return result.message
-            return (result.message if result else "That didn't go through.") + " Nothing was changed."
+            return reply
         # ambiguous — ask again
         return f"Just to confirm: {pending.description} (yes/no)"
 

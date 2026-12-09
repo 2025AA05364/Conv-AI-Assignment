@@ -36,7 +36,8 @@ class BaselineAgent(Agent):
             from .conversation import PendingAction
             from . import pending as pending_store
             s.pending = PendingAction(kind="tool", description=result.confirmation_preview or "this change",
-                                      tool=step.tool, args={**step.args, "confirm": True})
+                                          tool=step.tool, args={**step.args, "confirm": True},
+                                          payload={"session_date": s.session_date})
             pending_store.save(self.conn, s.account_id, s.member_id, s.pending)
             return f"{result.confirmation_preview} Shall I go ahead? (yes/no)"
         # No second step: if the single tool didn't finish the task, we stop here.
