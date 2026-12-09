@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 from uuid import uuid4
 
@@ -42,26 +43,26 @@ from servicemate.structured import ParseError, parse_json, recover_step, validat
 
 # -- A. NLU labelled set ----------------------------------------------------
 NLU_CASES = [
-    # (utterance, expected_intent, expected_slots, hard?)
+    # (utterance, expected_intent, expected_slots, hard_case)
     ("is any room free tomorrow from 2pm to 3pm for 4 people?", "check_availability",
-     {"start": "14:00", "end": "15:00", "capacity": 4}, False),
+     {"start": "14:00", "end": "15:00", "capacity": 4}, None),
     ("book Kestrel on 2026-01-20 from 10:00 to 11:00", "book_room",
-     {"room": "Kestrel", "date": "2026-01-20", "start": "10:00", "end": "11:00"}, False),
-    ("book a room", "book_room", {}, True),                          # missing details
-    ("cancel booking BK-00000000", "cancel_booking", {"booking_id": "BK-00000000"}, False),
-    ("what are my bookings?", "list_bookings", {}, False),
-    ("the projector in Kestrel is broken", "raise_ticket", {}, False),
-    ("what do you remember about me?", "recall_memory", {}, False),
-    ("forget my preference", "forget_memory", {}, False),
-    ("I prefer ground-floor rooms", "save_preference", {}, False),
-    ("what's the weather tomorrow?", "out_of_scope", {}, False),
-    ("book Merlin tomorrow and tell me my bookings", "book_room", {"room": "Merlin"}, True),
-    ("hi", "smalltalk", {}, False),
+     {"room": "Kestrel", "date": "2026-01-20", "start": "10:00", "end": "11:00"}, None),
+    ("book a room", "book_room", {}, "missing_details"),
+    ("cancel booking BK-00000000", "cancel_booking", {"booking_id": "BK-00000000"}, None),
+    ("what are my bookings?", "list_bookings", {}, None),
+    ("the projector in Kestrel is broken", "raise_ticket", {}, None),
+    ("what do you remember about me?", "recall_memory", {}, None),
+    ("forget my preference", "forget_memory", {}, None),
+    ("I prefer ground-floor rooms", "save_preference", {}, None),
+    ("what's the weather tomorrow?", "out_of_scope", {}, None),
+    ("book Merlin tomorrow and tell me my bookings", "book_room", {"room": "Merlin"}, "multi_request"),
+    ("hi", "smalltalk", {}, None),
     ("is Osprey free on 2026-02-02 from 09:00 to 10:00?", "check_availability",
-     {"room": "Osprey", "date": "2026-02-02", "start": "09:00", "end": "10:00"}, False),
+     {"room": "Osprey", "date": "2026-02-02", "start": "09:00", "end": "10:00"}, None),
     ("reserve a room for 6 on floor 6 tomorrow 4pm-5pm", "book_room",
-     {"capacity": 6, "floor": "6", "start": "16:00", "end": "17:00"}, False),
-    ("cancel it", "cancel_booking", {}, True),                       # missing booking id
+     {"capacity": 6, "floor": "6", "start": "16:00", "end": "17:00"}, None),
+    ("cancel it", "cancel_booking", {}, "missing_details"),
 ]
 
 SLOT_KEYS = ("date", "start", "end", "room", "capacity", "floor", "booking_id")
@@ -72,7 +73,7 @@ def score_agent_nlu(agent):
     score = mean(intent_accuracy, slot_f1). Used by the Task 6 optimizer."""
     intent_ok = tp = fp = fn = 0
     wrong = []
-    for utt, exp_intent, exp_slots, hard in NLU_CASES:
+    for utt, exp_intent, exp_slots, _ in NLU_CASES:
         nlu = agent._run_nlu(utt)
         ok = nlu.intent == exp_intent
         intent_ok += 1 if ok else 0
@@ -109,15 +110,15 @@ def eval_nlu(fewshot: bool):
     a = _nlu_agent(fewshot)
     intent_ok = 0
     tp = fp = fn = 0
-    hard_intent_ok = hard_total = 0
-    for utt, exp_intent, exp_slots, hard in NLU_CASES:
+    hard_attempted = Counter()
+    hard_correct = Counter()
+    for utt, exp_intent, exp_slots, hard_case in NLU_CASES:
         nlu = a._run_nlu(utt)
-        if nlu.intent == exp_intent:
-            intent_ok += 1
-            if hard:
-                hard_intent_ok += 1
-        if hard:
-            hard_total += 1
+        correct = nlu.intent == exp_intent
+        intent_ok += correct
+        if hard_case:
+            hard_attempted[hard_case] += 1
+            hard_correct[hard_case] += correct
         pred = {k: str(v) for k, v in nlu.entities.items() if k in SLOT_KEYS}
         gold = {k: str(v) for k, v in exp_slots.items() if k in SLOT_KEYS}
         for k in SLOT_KEYS:
@@ -131,10 +132,18 @@ def eval_nlu(fewshot: bool):
     prec = tp / (tp + fp) if tp + fp else 1.0
     rec = tp / (tp + fn) if tp + fn else 1.0
     f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
-    return {
+    hard_total = sum(hard_attempted.values())
+    results = {
         "intent_acc": intent_ok / n, "slot_precision": prec, "slot_recall": rec,
-        "slot_f1": f1, "hard_intent_acc": (hard_intent_ok / hard_total) if hard_total else None,
+        "slot_f1": f1,
+        "hard_intent_acc": sum(hard_correct.values()) / hard_total if hard_total else None,
+        "hard_cases": {
+            case: {"n": total, "correct": hard_correct[case], "intent_acc": hard_correct[case] / total}
+            for case, total in hard_attempted.items()
+        },
     }
+    a.log.event("nlu_eval", session_id=a.state.session_id, fewshot=fewshot, **results)
+    return results
 
 
 # -- B. ReAct vs baseline (10 scenarios) -----------------------------------
@@ -650,6 +659,9 @@ def main() -> int:
         print(f"  {label:9s} intent_acc={m['intent_acc']:.2f} slot_F1={m['slot_f1']:.2f} "
               f"(P={m['slot_precision']:.2f} R={m['slot_recall']:.2f}) "
               f"hard_intent_acc={m['hard_intent_acc']:.2f}")
+        for category, scores in m["hard_cases"].items():
+            print(f"            {category.replace('_', ' ')}: {scores['correct']}/{scores['n']} "
+                  f"intent accuracy={scores['intent_acc']:.0%}")
 
     print("\n== B. ReAct vs baseline — 10 scenarios (Task 3c) ==")
     react_rows = eval_react_vs_baseline()

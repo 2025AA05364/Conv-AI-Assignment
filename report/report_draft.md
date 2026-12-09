@@ -172,13 +172,13 @@ Baseline agent (`baseline.py`) makes at most **one tool call per turn** and neve
 | S06 | All details up-front → single confirm | **OK** | FAIL |
 | S07 | Large-capacity search (12+) → book only Osprey | **OK** | FAIL |
 | S08 | Maintenance ticket: location + description → confirm | **OK** | **OK** |
-| S09 | Missing time → agent asks → user provides → book | FAIL† | FAIL |
+| S09 | Missing time → agent asks → user provides → book | **OK** | FAIL |
 | S10 | Idempotent double-booking: second attempt is no-op | **OK** | FAIL |
-| | **Success rate** | **9/10** | **1/10** |
+| | **Success rate** | **10/10** | **1/10** |
 
-†S09 fails on the Mock backend: the follow-up "from 09:00 to 10:00" has no intent keywords, so the rule-brain returns intent=unknown. With Gemini/Groq the LLM infers from context and S09 passes.
+In the earlier mock run, S09 failed because "from 09:00 to 10:00" did not contain a booking intent. The agent now keeps track of missing booking fields and resumes the booking when the user supplies them. In the rerun, ReAct reached confirmation and booked Harrier after the user said yes.
 
-Baseline fails S01–S07 and S10 because it cannot chain availability-check → booking; it re-checks availability on the second turn instead of proceeding to book.
+The baseline passed S08, which needs one tool call to prepare the ticket and another after confirmation. It failed the nine booking scenarios because it cannot use the availability result to prepare a booking within the same turn.
 
 ### 3d. Restart recovery — pending action survives restart
 
@@ -340,7 +340,6 @@ Scored on three criteria (1=fail, 2=partial, 3=full):
 **What we would do differently:**
 - Use streaming responses to show partial output while the ReAct loop runs (improves perceived latency)
 - Replace the simple keyword-overlap LTM retrieval with a lightweight embedding model (sentence-transformers) for semantic retrieval — this directly fixes the punctuation-sensitivity weakness found in the LTM comparison
-- Add a slot-carryover mechanism so intent state persists across turns (would fix S09)
 - Build a richer evaluation set (50+ labelled cases) with real user utterances from the demo session
 
 **Future extensions:**
@@ -421,5 +420,7 @@ Each percentage represents the fraction of the member's assigned component that 
 | Mohit Gupta (2025AA05268) | Scoped forgetting and restart tests (Tasks 4(c), 4(d), and 6) | `agent.py`, `memory/store.py`, `test_memory.py` | [3018e4c](https://github.com/2025AA05364/Conv-AI-Assignment/commit/3018e4c557c29d5727c4a1adfc3cfe859ba7f8db) |
 | Mohit Gupta (2025AA05268) | Bounded summary, memory comparison, and malformed tool recovery (Tasks 4(b) and 2(c)) | `memory/short_term.py`, `evaluate.py`, `structured.py`, `test_memory.py`, `test_agent.py` | [d0be111](https://github.com/2025AA05364/Conv-AI-Assignment/commit/d0be1114c17f29f1ebc8c8d4ce795dcb8321b741) |
 | Mohit Gupta (2025AA05268) | Rebooking, interrupted confirmation recovery, and prompt budgeting (Tasks 3(a), 3(d), and 4(e)) | `agent.py`, `baseline.py`, `tools/facilities.py`, `test_agent.py`, `test_restart.py`, `test_tools.py` | [e258c17](https://github.com/2025AA05364/Conv-AI-Assignment/commit/e258c172ed1b39a509754c9732c4b446f8f9855f) |
+| Mohit Gupta (2025AA05268) | User confirmation for writes, logged temperature trials, and report evidence (Tasks 3(a), 2(d), 7(c), and 8) | `agent.py`, `test_agent.py`, `evaluate.py`, `evidence.py`, `report_draft.md` | [31551db](https://github.com/2025AA05364/Conv-AI-Assignment/commit/31551db18dc7d98fdd74cc2a6b261e258f63b434) |
+| Mohit Gupta (2025AA05268) | Booking clarification, private log fields, and per-model cost estimates (Tasks 3(b), 4(a), 4(d), 5(a), and 5(c)) | `agent.py`, `baseline.py`, `conversation.py`, `logging_util.py`, `model_cost.py`, `test_agent.py`, `test_logging.py`, `test_model_cost.py` | [679cf62](https://github.com/2025AA05364/Conv-AI-Assignment/commit/679cf629470434ca3111a9ca5b32c783f7826cb1) |
 
 Add each member's demo timestamp and peer-review evidence after the team confirms those details.
