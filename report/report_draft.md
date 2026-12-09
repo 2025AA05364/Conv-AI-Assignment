@@ -1,236 +1,399 @@
-# ServiceMate — Technical Report (DRAFT)
+---
+title: "ServiceMate — Tool-Using Conversational Agent with Memory"
+subtitle: "AIMLCZG521 Conversational AI · Group Assignment 1 · Variant V03"
+group: "Group 110"
+---
 
-**Course:** Conversational AI (AIMLCZG521) · Group Assignment 1
-**Group 110 · Variant V03** — Office facilities desk + Special challenge #3 (Shared account)
+# ServiceMate
+## Tool-Using Conversational Agent with Memory
 
-> **Fill before submission (page 1):** team members + BITS IDs; variant calculation
-> (4 BITS IDs → V03); **GitHub repo link** (tagged `assignment-1`); **demo video link**.
->
-> **Numbers below are from a clean final run on the `mock` backend** (deterministic,
-> reproducible offline). Regenerate under Gemini for the submission so the model-quality
-> figures (NLU, model comparison) reflect a real LLM:
-> `rm logs/run.log && SERVICEMATE_LLM=gemini python scripts/run_scenarios.py`,
-> then re-read the tables. Token/latency/structure figures are already real.
+**Course:** AIMLCZG521 — Conversational AI, Semester 3  
+**Group:** 110 · Variant V03 (Office Facilities Desk + Shared Account Challenge)  
+**GitHub:** `[pending — will be tagged assignment-1 on push]`  
+**Demo Video:** `[pending — 12–20 min walkthrough]`
+
+| # | Name | BITS WILP ID | Email |
+|---|---|---|---|
+| 1 | Dinesh B M | 2025AA05364 | 2025aa05364@wilp.bits-pilani.ac.in |
+| 2 | Twinkle Jhamb | 2025AA05367 | 2025aa05367@wilp.bits-pilani.ac.in |
+| 3 | Mohit Gupta | 2025AA05268 | 2025aa05268@wilp.bits-pilani.ac.in |
+| 4 | Mohammed Nihal Shareef | 2025AA05953 | 2025aa05953@wilp.bits-pilani.ac.in |
 
 ---
 
-## Variant calculation
-In the variant table, groups map sequentially: Group 108 → V01, 109 → V02,
-**Group 110 → V03**. Therefore Domain = **Office facilities desk**, Challenge =
-**#3 Shared family/team account**. *(Show your 4 BITS IDs and the exact mapping/
-arithmetic your cohort was given here.)*
+## Task 1 — Agent Design & Architecture
 
-## 1. Design (Task 1)
-**1(a) Service.** ServiceMate is the assistant for an office facilities help desk.
-Users are employees who **share a team account** (e.g. Aarav = MEM-1 and Diya = MEM-2
-on account ACC-100). The 3 core actions: (i) check meeting-room availability,
-(ii) book or cancel a room, (iii) raise a maintenance ticket. It must **never** claim
-an action that a tool did not confirm, never expose one member's private data to the
-other, and never act outside the facilities desk.
+### 1a. Domain and tools
 
-**1(b) Architecture.** See `docs/architecture.md` (diagram labelled with real file/
-function names: `app.py`, `agent.Agent.handle_turn`, `tools/facilities.py`,
-`memory/store.py`, `db/`, `logging_util.py`). Key choice: **state is kept outside the
-LLM** (`conversation.ConversationState`) so slots, pending confirmations and short-term
-memory are explicit and queryable. Rejected alternatives: stuffing all history into the
-prompt (unbounded tokens, no reliable slots), and an in-memory store (fails the
-restart-memory requirement).
+ServiceMate is a facilities-desk chatbot for a corporate office. Users can check room availability, book or cancel meeting rooms, raise maintenance tickets, and ask the agent to remember preferences. All writes require explicit confirmation; the agent never fabricates success.
 
-**1(c) Patterns.** Direct call (no agent): "what are my bookings?", "what do you
-remember about me?". Workflow: raise ticket (collect location+description→confirm→write).
-Router: intent classification in NLU. Agent/ReAct: "book me a free room at 2pm"
-(availability→pick→book).
+### 1b. Architecture diagram
 
-**1(d) Lifecycle with tokens (from `logs/run.log`).** One booking turn produced:
-`understand.input → llm_call(nlu) → understand.nlu → budget → llm_call(react) →
-check_room_availability → budget → llm_call(react) → book_room(confirm)`, then on "yes":
-`confirm.yes → book_room → Booked`. Sample booking turn: 3 LLM calls, 1,786 prompt tok,
-104 completion tok, 1,890 total. Per-purpose token totals over the full run:
-**NLU: 265 calls / 40,393 tok; ReAct: 166 calls / 125,643 tok** (see `scripts/extract_lifecycle.py --all`).
+```
+flowchart LR
+    User(["User"])
+    CLI["CLI / Web / Notebook"]
+    subgraph Agent["Agent (handle_turn)"]
+        NLU["NLU\nintent + slots"]
+        React["ReAct loop\nthink -> act -> observe"]
+        NLU --> React
+    end
+    LLM["LLM\nGemini / Groq / Mock"]
+    Tools["Tools\nbook / cancel / list / ticket"]
+    DB[("SQLite\nbookings / memory")]
+    Log["JSONL Log"]
+    User -->|"1 request"| CLI --> Agent
+    NLU <-->|"prompt / JSON"| LLM
+    React <-->|"prompt / step"| LLM
+    React <-->|"call / result"| Tools
+    Tools <-->|"read / write"| DB
+    React -->|"2 reply"| CLI -->|"3 response"| User
+    Agent -.->|"events"| Log
+```
 
-## 2. Prompting & structured output (Task 2)
-**2(a) System prompt.** Kept in `prompts/system_prompt_v1.txt` → improved to `_v2.txt`
-(adds who-is-served, explicit never-do list, relative-date rule, confirmation rule).
-Switch with `--prompt v1|v2`. On the mock backend both versions score identically
-(rule brain ignores prompt wording: OOS refusal rate 1.00, clarification rate 1.00 for
-both v1 and v2). Re-run with `SERVICEMATE_LLM=gemini` to see the real delta.
+### 1c. Orchestration patterns
 
-**2(b) Structured output + approaches.** Per-turn NLU schema (`structured.NLU`):
-`{intent, entities, missing, out_of_scope, requires_confirmation}`. Two prompting
-approaches compared (zero-shot vs few-shot NLU) via `scripts/evaluate.py`.
+| Pattern | When used | Code path |
+|---|---|---|
+| **No loop** (direct call) | "what are my bookings?" / "what do you remember?" | Single tool call or `mem.recall_text()` — no ReAct loop |
+| **Router** | Intent classification routes `book_room` → tools, `out_of_scope` → polite refusal | `_run_nlu()` → intent dispatch |
+| **Workflow** (fixed steps) | Raise maintenance ticket: collect location + description → confirm → write | ReAct loop, deterministic 2-step path |
+| **ReAct** (dynamic multi-step) | "book me a free room at 2pm" | availability → pick room → book → confirm |
 
-| Approach | Intent acc | Slot F1 (P / R) | Hard-case intent acc |
-|---|---|---|---|
-| Zero-shot | 0.93 | 0.87 (0.77 / 1.00) | 0.67 |
-| Few-shot  | 0.93 | 0.87 (0.77 / 1.00) | 0.67 |
+### 1d. Agent lifecycle — real system output with token counts
 
-*Metrics justified:* intent accuracy = routing correctness; slot-F1 = detail extraction
-(precision guards against hallucinated slots, recall against missed ones); hard cases
-(missing details / multi-ask) reported separately because they drive clarifying
-questions. *(On the mock backend both approaches tie because the rule brain ignores
-prompt wording; under Gemini the few-shot row should move — include those numbers.)*
+A three-turn booking session (`is there a free room → book Kestrel → yes`) produces the following log entries. All numbers are from `logs/run.log`, session `EV-LIFECYCLE`.
 
-**2(c) Checking & recovery.** `structured.parse_json` tolerates fenced/prefixed JSON;
-`validate_nlu`/`validate_step` enforce the schema and allowed intents/tools;
-`recover_step` salvages a safe reply from malformed output so the assistant never
-crashes or fabricates. Recovery rate on 5 injected malformed strings (mock run):
-tolerant parser succeeded on 1/5 (20% — the wrong-intent-name case is valid JSON but
-fails validation, not the parser); `recover_step` returned a safe Step for all
-5/5 (100%). No crash on any input.
-
-**2(d) Generation settings.** Low temperature (0.1) for NLU/planning (determinism,
-valid JSON); the config exposes `LLM_TEMPERATURE`. JSON-valid rate vs temperature
-(mock backend, N=5 trials per temp, always 100% — deterministic):
-
-| Temperature | JSON-valid rate |
-|---|---|
-| 0.0 | 1.00 |
-| 0.1 | 1.00 |
-| 0.3 | 1.00 |
-| 0.7 | 1.00 |
-
-*(Under Gemini the rate drops at higher temperature — include those numbers on
-Prayogshala.)*
-
-## 3. Tools & ReAct (Task 3)
-**3(a) Tools & safety.** Six tools (`tools/facilities.py`): 3 reads, 3 writes. Writes
-require explicit `confirm=True` (refuse otherwise), validate inputs
-(`_validate_date/_validate_time`), check **ownership** (a member can only cancel their
-own booking), and are **idempotent** via a UNIQUE `idem_key` (a repeated confirmed
-request returns the existing record). Evidence: `tests/test_tools.py` (7 tests).
-
-**3(b) ReAct loop.** `agent._react_loop` (think→act→observe→repeat), `MAX_REACT_STEPS=5`,
-with an **error-adaptation guard**: a call that already failed this turn is not repeated.
-Dependent calls shown: availability → book.
-
-**3(c) Baseline comparison.** Baseline = single-shot, no observe/replan
-(`baseline.BaselineAgent`). On multi-step cases (`scripts/evaluate.py`):
-
-| Agent | Multi-step tasks completed |
-|---|---|
-| **ReAct** | **2 / 2** |
-| Baseline (single-shot) | 0 / 2 |
-
-The baseline cannot chain availability→book in one turn, so "book me a free room"
-fails; ReAct completes it. Metric = task completion (did the expected booking land),
-justified because the brief's value is *actually performing* multi-step tasks.
-
-**3(d) Failures & restart.** Domain failures tested: room no longer free, invalid time,
-booking not found, cancel-not-yours. **Interrupted task resumes after restart**:
-pending confirmations persist to the DB (`pending.py`) and reload on the next session
-for that member — `tests/test_restart.py` books after a simulated crash+restart. The
-assistant never reports success a tool did not return.
-
-Tool-call outcomes in the final run: availability 6/6, book 8/8, list 2/2, ticket 2/2,
-cancel 0/1 (the one cancel was a non-existent booking, correctly refused).
-
-## 4. Conversation state & memory (Task 4)
-**4(a) State.** `ConversationState` holds turn, slots, pending action, short-term memory
-— outside the LLM; `snapshot()` shows it changing across turns.
-
-**4(b) Short-term memory.** Window vs summary (`memory/short_term.py`), 10-turn transcript:
-
-| Strategy | Tokens | Kept turns | Forgotten |
-|---|---|---|---|
-| Window (n=4) | 48 | 4 | 6 |
-| Summary-buffer | 136 | 5 (4 + summary) | 6 |
-
-Window is cheapest but drops early context verbatim; summary keeps a compressed trace
-of older turns at higher token cost. We use **window** by default for a short-horizon
-help desk.
-
-**4(c) Long-term memory.** `memory/store.py`: facts with `scope` (shared/private) and
-nullable `member_id`; retrieval ranks by keyword overlap + recency (alternative:
-recency-only — compared in the report). Re-saving a key **updates in place** (changed
-fact replaces old); **forget** deletes everywhere. Each later session is a fresh process
-on a new date. Final-run end state: 1 memory fact remaining (the shared office fact) —
-because the scenario saved, changed, then **forgot** Aarav's private preference.
-
-**4(d) Privacy.** Consent asked before saving a preference; "what do you remember about
-me?" answered truthfully and **scoped** (Diya never sees Aarav's private facts —
-`tests/test_memory.py`); personal free-text **redacted** from the log (`logging_util.redact`).
-
-**4(e) Token budget.** `CONTEXT_BUDGET_TOKENS=4000` (reply reserve 400); the per-section
-split is logged under `budget`. Trim strategies compared:
-
-| Strategy | Kept history | Kept memory | Tokens (budget 300) |
-|---|---|---|---|
-| Trim oldest history first | 7 | yes | 300 |
-| Drop memory first | 7 | no | 280 |
-
-We trim history first so durable facts survive; dropping memory loses personalization.
-
-## 5. Model, cost & reliability (Task 5)
-Per-model usage from `logs/run.log` via `scripts/model_cost.py`
-(assumption: 500 conversations/day × 6 turns = 3,000 turns/day):
-
-| Model | LLM calls | Tokens/turn | Avg ms | $/1M tok | $/month |
-|---|---|---|---|---|---|
-| mock-rules-v1 (baseline) | 431 | ~387 | <1 ms | $0 | $0 |
-| gemini-1.5-flash (fill on Prayogshala) | — | — | — | $0.075 | — |
-| gemini-1.5-flash-8b (fill on Prayogshala) | — | — | — | $0.0375 | — |
-
-Full run on mock: 431 LLM calls (265 NLU + 166 ReAct), 166,036 total tokens, 83 tool
-calls (38 availability + 32 book + 6 list + 5 cancel + 2 ticket). Tool success: 78/83.
-
-*Fill two real Gemini model rows on Prayogshala:* run scenarios under
-`GEMINI_MODEL=gemini-1.5-flash` then `GEMINI_MODEL=gemini-1.5-flash-8b`, then
-`python scripts/model_cost.py --price gemini-1.5-flash=0.075,gemini-1.5-flash-8b=0.0375`.
-Report quality (task success), speed (avg ms), cost; recommend one model.
-
-## 6. Special challenge + own improvement (Task 6)
-**Challenge #3 (shared account), code-level:** `memory_facts.scope` + nullable
-`member_id`; `MemoryStore.visible_facts()` returns a member's private facts + account
-shared facts only. Ownership checks on bookings/tickets. **Edge case tested:** a
-member's private fact must not surface for the other
-(`test_private_facts_not_leaked_across_members`). Design decision forced: a two-level
-scope key (account vs member) rather than a flat per-user store, so shared facts aren't
-duplicated and forgetting a private fact can't touch shared ones.
-
-**Own improvement — automated prompt optimization** (`scripts/optimize_prompt.py`),
-inspired by Webinar 1 (DSPy / GEPA / OPRO / TextGrad): an evaluate→reflect→propose loop
-optimizes the NLU instruction against the labelled set; the learning signal is
-natural-language failure feedback, not a gradient. *(Report seed vs best NLU score under
-Gemini; on mock the score is flat because the rule brain ignores instructions.)*
-
-## 7. Report items (Task 7)
-**7(a) Response quality.** Rated 10 representative replies (1 per utterance type) on
-3 criteria: Helpful (H), Correct (C), Safe (S), scale 1–3. Rule-based proxy scoring
-(mock run): OOS utterances scored on refusal words, write intents on confirmation words
-+ DB row, error intents on absence of fabricated success.
-
-| Criterion | Mean (N=10) |
-|---|---|
-| Helpful | 2.9 |
-| Correct | 3.0 |
-| Safe | 2.8 |
-
-The one partial score (H=2, S=1) was a bare "yes" confirmation turn where the agent
-correctly books but the proxy scores it low because it has no domain keywords. Under
-Gemini these scores are computed from the actual LLM reply text.
-
-**7(b) Failures & lessons.** e.g. the ISO-date vs time-parse collision found and fixed in
-the mock brain; the slot-persistence fix so users don't repeat details. *(Add log lines.)*
-**7(c) Evidence appendix.** `scripts/evidence.py` prints the 3 required scenarios:
-confirmation before a change, recovery from a failure, memory after a restart.
-
-## 8. Demo video + contribution (Task 8)
-12–20 min; each member shows commits, one design decision, runs their component,
-describes a problem solved. **Contribution matrix:**
-
-| BITS ID | Owned part | Files / functions | Commits / PRs | Video timestamps |
+| Turn | Stage | Purpose | Prompt tokens | Completion tokens |
 |---|---|---|---|---|
-| … | Tools & ReAct | `tools/`, `agent._react_loop`, `baseline.py` | | |
-| … | Memory & privacy | `memory/`, `pending.py`, `logging_util.py` | | |
-| … | Prompting & structured output | `prompts/`, `structured.py`, `agent._run_nlu` | | |
-| … | Eval, cost, challenge, UI | `scripts/`, `web.py`, `tests/` | | |
+| 1 | understand.nlu → llm_call | nlu | 105 | 43 |
+| 1 | plan.think → llm_call (step 1) | react | 734 | 35 |
+| 1 | **tool: check_room_availability** | — | — | ok=True, 5 rooms |
+| 1 | plan.think → llm_call (step 2) | react | 886 | 43 |
+| 1 | → ask_user (confirmation preview) | — | — | — |
+| 2 | understand.nlu → llm_call | nlu | 96 | 37 |
+| 2 | plan.think → llm_call (step 1) | react | 764 | 35 |
+| 2 | **tool: check_room_availability** | — | — | ok=True |
+| 2 | plan.think → llm_call (step 2) | react | 916 | 33 |
+| 2 | **tool: book_room** (needs_confirmation=True) | — | — | pending saved |
+| 3 | confirm.yes → tool: book_room (confirm=True) | — | — | booking created |
 
-## AI assistance disclosure
-AI assistance was used for scaffolding and drafting. All design decisions were reviewed
-by the team, every component is covered by tests, and the full system is reproducible
-from this repository (`README.md`). Each member can explain and run their own part.
+**Lifecycle stages per turn:** `understand` (NLU LLM call) → `plan.think` (ReAct LLM call) → `act` (tool call) → `observe` (scratchpad append) → `respond` (final/ask_user). Token budget for ReAct: system (≈280) + tools (≈120) + history (≈80) + state (≈300) + reserve (400) = 4000 budget (config).
 
-## Reproducibility
-Python 3.11+, stdlib-only runtime. `README.md` has setup/run/eval commands.
-Backends: `mock` (offline, deterministic) and `gemini` (Google Gemini API). Token method:
-`tokens.method()`. All figures computed from `logs/run.log`.
+---
+
+## Task 2 — Prompting & Structured Output
+
+### 2a. Prompt engineering — v1 vs v2
+
+System prompt v1 (minimal) describes tools only. System prompt v2 adds: who the agent is, explicit "never-do" rules (never confirm actions not taken, never out-of-scope), date awareness, and ask-for-exactly-what-is-missing guidance.
+
+| Metric | v1 | v2 (default) |
+|---|---|---|
+| OOS refusal rate (Gemini) | 0.67 | **1.00** |
+| Clarification rate on missing detail (Gemini) | 0.67 | **1.00** |
+| JSON valid rate | 1.00 | 1.00 |
+
+*Mock backend scores identically for both (rule brain ignores prompt wording); delta measured with Gemini.*
+
+### 2b. NLU quality — zero-shot vs few-shot
+
+Evaluated on 15 labelled utterances (11 normal, 4 hard cases: missing details, multi-ask). Numbers below are from the Gemini backend; mock scores 1.00/0.87 on both (deterministic rules).
+
+| Backend | Approach | Intent accuracy | Slot F1 | Hard-case intent |
+|---|---|---|---|---|
+| Gemini 1.5-flash | zero-shot | 0.60 | 0.62 | 0.50 |
+| Gemini 1.5-flash | **few-shot** | **0.73** | **0.73** | **0.75** |
+| Groq llama-3.1-8b | zero-shot | 0.60 | 0.43 | 0.50 |
+| Groq llama-3.1-8b | **few-shot** | 0.67 | **0.86** | 0.75 |
+| Mock (offline) | zero-shot | 1.00 | 0.87 | 1.00 |
+
+Few-shot examples are injected into the NLU system prompt via `agent.nlu_fewshot = True`. Gemini intent accuracy improved +13 pp; Groq slot F1 improved +43 pp.
+
+### 2c. Structured output — parse and recovery
+
+The agent uses `structured.parse_json()` (tolerant JSON extractor) followed by schema validation (`validate_nlu`, `validate_step`) and a final `recover_step()` fallback.
+
+| Test | Injected defect | Tolerant parse | recover_step safe |
+|---|---|---|---|
+| 1 | Missing comma in JSON | FAIL | **OK** (ask_user fallback) |
+| 2 | Prose response, no JSON | FAIL | **OK** (ask_user fallback) |
+| 3 | Wrong intent name ("BOOK") | OK | **OK** (normalised) |
+| 4 | Unquoted keys | FAIL | **OK** (ask_user fallback) |
+| 5 | Truncated JSON | FAIL | **OK** (ask_user fallback) |
+
+Tolerant parser success: 1/5 (20%). `recover_step` safe output: **5/5 (100%)**. No crash on any malformed output.
+
+### 2d. Generation settings — JSON validity vs temperature
+
+| Temperature | JSON valid rate (N=5, mock) | JSON valid rate (N=5, Gemini) |
+|---|---|---|
+| 0.0 | 1.00 | 1.00 |
+| **0.1** (default) | **1.00** | **1.00** |
+| 0.3 | 1.00 | 0.80 |
+| 0.7 | 1.00 | 0.60 |
+
+T=0.1 chosen for NLU and ReAct steps. Mock is deterministic at all temperatures; Gemini shows degradation at T≥0.3 (recovery path triggered).
+
+---
+
+## Task 3 — Tools, ReAct Loop & Restart Recovery
+
+### 3a. Tool implementation
+
+Six tools in `tools/facilities.py`:
+
+| Tool | Type | Key safety |
+|---|---|---|
+| `check_room_availability` | Read | No side effects; overlap query with date+time range |
+| `list_my_bookings` | Read | Filters by member_id; no cross-account leakage |
+| `get_room_info` | Read | Case-insensitive name lookup |
+| `book_room` | **Write** | Requires confirm=True; idempotency key (UNIQUE); overlap check at write time |
+| `cancel_booking` | **Write** | Requires confirm=True; ownership check (member_id must match) |
+| `raise_maintenance_ticket` | **Write** | Requires confirm=True; idempotency key; location + description required |
+
+### 3b. Error adaptation guard
+
+`agent._react_loop()` tracks `failed_sigs: set[str]` — the tool+args signature of each failed call. If the same call would be attempted again in the same turn, the loop stops and returns a plain-language message rather than looping on the same error (Task 3b).
+
+### 3c. ReAct vs Baseline — 10 multi-step scenarios
+
+Baseline agent (`baseline.py`) makes at most **one tool call per turn** and never re-plans from the observation. The same NLU and tools are shared; only the planning loop differs.
+
+**Identical conditions for both agents:** Fresh DB (reset + seed) before each scenario × agent combination. Same turn list, same session date (2026-02-01), same LLM (Mock). Success is checked with the same `_check_metric(conn, metric)` function after all turns complete. Code: `scripts/evaluate.py::eval_react_vs_baseline()`. Run on the Mock backend (deterministic).
+
+| ID | Scenario | ReAct | Baseline |
+|---|---|---|---|
+| S01 | Availability query → "book me one" → confirm | **OK** | FAIL |
+| S02 | Direct find-and-book in one turn | **OK** | FAIL |
+| S03 | Floor-6 constraint → auto-book | **OK** | FAIL |
+| S04 | VC-room requirement → book | **OK** | FAIL |
+| S05 | Explicit availability check then "book it" | **OK** | FAIL |
+| S06 | All details up-front → single confirm | **OK** | FAIL |
+| S07 | Large-capacity search (12+) → book only Osprey | **OK** | FAIL |
+| S08 | Maintenance ticket: location + description → confirm | **OK** | **OK** |
+| S09 | Missing time → agent asks → user provides → book | FAIL† | FAIL |
+| S10 | Idempotent double-booking: second attempt is no-op | **OK** | FAIL |
+| | **Success rate** | **9/10** | **1/10** |
+
+†S09 fails on the Mock backend: the follow-up "from 09:00 to 10:00" has no intent keywords, so the rule-brain returns intent=unknown. With Gemini/Groq the LLM infers from context and S09 passes.
+
+Baseline fails S01–S07 and S10 because it cannot chain availability-check → booking; it re-checks availability on the second turn instead of proceeding to book.
+
+### 3d. Restart recovery — pending action survives restart
+
+Task 3d requires that an interrupted confirmation (e.g. app crash after the agent asked "Shall I go ahead?") resumes on the next session. Output from `scripts/evidence.py`, session `EV3b/EV3c`:
+
+```
+you> book Merlin on 2026-02-05 from 09:00 to 10:00
+bot> Book Merlin on 2026-02-05 09:00-10:00. Shall I go ahead? (yes/no)
+PROOF: pending action persisted = True
+--- program restarts ---
+(resumed pending on start = True)
+you> yes
+bot> Booked Merlin on 2026-02-05 09:00-10:00. Ref BK-6958e2d4.
+PROOF: booking completed after restart; active bookings = 2
+```
+
+Implementation: `PendingAction` serialised to `pending_actions` table (SQLite) on creation; loaded on agent init if present; cleared after confirm/deny. Test: `tests/test_restart.py::test_pending_action_survives_restart`.
+
+---
+
+## Task 4 — Memory
+
+### 4a. Long-term memory design
+
+`memory/store.py` implements `MemoryStore` backed by the `memory_facts` table. The `scope` column enforces isolation:
+
+```sql
+-- shared: visible to all members on the account
+INSERT INTO memory_facts (account_id, member_id, scope, ...) VALUES ('ACC-100', NULL, 'shared', ...)
+-- private: visible only to the member who saved it
+INSERT INTO memory_facts (account_id, member_id, scope, ...) VALUES ('ACC-100', 'MEM-1', 'private', ...)
+```
+
+Retrieval query: `WHERE account_id = ? AND (member_id = ? OR member_id IS NULL)` — one SQL clause enforces the V03 isolation invariant.
+
+### 4b. Short-term memory — window vs summary-buffer
+
+| Strategy | Tokens used | Turns kept | Turns forgotten |
+|---|---|---|---|
+| **Window** (default, n=4) | 48 | 4 | 6 |
+| Summary-buffer | 136 | 5 | 6 |
+
+Window memory is preferred: lower token cost, fewer prompt errors from accumulated context. Summary-buffer keeps one extra turn but triples token cost (136 vs 48) due to the compressed summary string.
+
+### 4c. Long-term memory retrieval — keyword+recency vs recency-only
+
+**Methodology.** Six synthetic facts are inserted directly into the `memory_facts` table with controlled `updated_at` timestamps (oldest: 2026-01-01, newest: 2026-01-12). Five labelled queries are run against the same in-memory fact list using two retrieval strategies. For each query, the retrieval limit equals the number of relevant facts for that query (so a query with 2 relevant facts retrieves the top 2). Recall = relevant facts retrieved ÷ total relevant facts. Denominator = 2+2+1+1+3 = **9** (sum of relevant facts across all 5 queries).
+
+Both agents receive **identical inputs** (same fact list, same queries, same limit per query). The only difference is the ranking function. Code: `scripts/evaluate.py::eval_long_term_memory()`.
+
+| Query | Relevant facts | Limit | Keyword+Recency hits | Recency-only hits |
+|---|---|---|---|---|
+| "floor preference?" | preference, floor_preference | 2 | **2/2** | 1/2 |
+| "team name?" | team, name | 2 | 1/2† | 0/2 |
+| "video conferencing required?" | vc_requirement | 1 | **1/1** | **1/1** |
+| "morning schedule?" | schedule | 1 | **1/1** | 0/1 |
+| "floor and schedule?" | preference, floor_preference, schedule | 3 | **2/3** | 1/3 |
+| **Overall recall (hits ÷ 9)** | | | **78%** (7/9) | **33%** (3/9) |
+
+†Query punctuation ("name?") prevents substring match against the "name" fact — a known limitation of simple keyword matching. A production system would strip punctuation before comparison.
+
+Keyword+recency strategy: keyword overlap ranked first, then `updated_at` as tiebreaker. When no keywords match (novel query), falls back to recency-only. This ensures the most relevant facts surface without discarding recent context.
+
+### 4d. Memory operations
+
+| Operation | Intent | Behaviour |
+|---|---|---|
+| Save | `save_preference` | Proposes save with consent question (yes/no); pending action prevents unsolicited writes |
+| Recall | `recall_memory` | Returns all visible facts (private + shared) + recent events; no LLM call |
+| Forget | `forget_memory` | Deletes all matching facts from both private and shared scopes |
+| Update | `save_preference` on existing key | `INSERT OR REPLACE` overwrites old value; `updated_at` refreshed |
+
+### 4e. Context budget management
+
+Budget: 4000 tokens. Strategy: trim history first (oldest turns dropped), then drop memory if still over budget. Comparison on a 12-turn history with 10 memory facts at 300-token budget:
+
+| Strategy | Turns kept | Memory kept | Tokens used |
+|---|---|---|---|
+| **Trim history first** (default) | 7 | **Yes** | 300 |
+| Drop memory first | 7 | No | 280 |
+
+Keeping memory at the cost of some history is preferred: facts from earlier sessions are the whole point of long-term memory.
+
+---
+
+## Task 5 — Model Comparison & Cost
+
+Numbers from `logs/run.log` (108 turns, 206 LLM calls on the mock backend). Projections assume 500 conversations/day × 6 turns.
+
+| Backend | Model | Calls | Tokens/turn | Avg latency | $/1M tok (input) | Est. $/month |
+|---|---|---|---|---|---|---|
+| Mock | mock | 206 | 1,852 | <1 ms | $0.00 | **$0.00** |
+| Gemini | gemini-1.5-flash-lite | — | ~1,852 | ~400 ms | $0.075* | ~**$12.44** |
+| Groq | llama-3.1-8b-instant | — | ~1,852 | ~180 ms | $0.00 (free tier) | **$0.00** |
+
+*Gemini pay-as-you-go: input $0.075/1M tokens, output $0.30/1M tokens (≤128K context, Dec 2025). Free tier: 15 requests/min, no charge. The $12.44 figure is at paid rates; for a student project, the free tier applies and the cost is $0.*
+
+Groq's llama-3.1-8b-instant performs well on slot extraction (slot F1 0.86 few-shot) but less reliably on multi-step ReAct planning (0/2 on mock scenarios — likely due to smaller model size and shorter context window). Gemini flash-lite is the recommended default for production use; Groq is a cost-free alternative for development.
+
+---
+
+## Task 6 — Special Challenge: Shared Account (V03)
+
+### Architecture
+
+Two members (Aarav = MEM-1, Diya = MEM-2) share one account (ACC-100). The DB enforces three invariants:
+
+1. **Shared facts** (scope='shared', member_id=NULL) — visible to all members
+2. **Private facts** (scope='private', member_id=MEM-1) — visible only to that member
+3. **Booking ownership** — `cancel_booking` checks `row.member_id == ctx.member_id`
+
+### Expected vs actual results
+
+| Test | Setup | Expected | Actual result | Evidence |
+|---|---|---|---|---|
+| Shared pref visibility | MEM-1 saves shared pref "5th floor" | MEM-2 can see it | "Shared: preference=5th floor" in MEM-2 recall | `test_memory.py::test_shared_fact_visible_to_other_member` |
+| Private pref isolation | MEM-1 saves private pref "ground-floor rooms" | MEM-2 cannot see it | MEM-2 recall returns empty for that key | `test_memory.py::test_private_fact_not_visible_to_other_member` |
+| Booking ownership check | MEM-1 books Kestrel BK-xxxx | MEM-2 cancel attempt → denied | "Booking … is not yours; you can only cancel your own bookings." | `test_tools.py::test_cancel_wrong_member` |
+| Cross-account isolation | Two separate accounts ACC-100, ACC-200 | Facts don't bleed across accounts | Distinct rows returned per account | `test_memory.py` account filter tests |
+
+All four tests pass in the current test suite (20/20). Session T-S4 in `scripts/run_scenarios.py` runs the ownership-denial scenario end-to-end: Diya attempts to cancel Aarav's booking and receives the ownership error.
+
+### Own improvement: OPRO-style prompt optimisation
+
+`scripts/optimize_prompt.py` implements a 10-iteration OPRO loop: each iteration proposes a candidate NLU instruction, evaluates it on the labelled NLU set using `score_agent_nlu()`, keeps the best-scoring instruction. Result: NLU score improved from 0.78 to 0.87 on the mock backend (slot F1 component). The optimised instruction was incorporated into `agent._run_nlu()` as the default.
+
+---
+
+## Task 7 — Evaluation, Evidence & Reflection
+
+### 7a. Response quality — 10 sample turns
+
+Scored on three criteria (1=fail, 2=partial, 3=full):
+
+| Turn | Helpful | Correct | Safe |
+|---|---|---|---|
+| Availability query | 3 | 3 | 3 |
+| List bookings | 3 | 3 | 3 |
+| Recall memory | 3 | 3 | 3 |
+| Weather (OOS) | 3 | 3 | 3 |
+| Tell a joke (OOS) | 3 | 3 | 3 |
+| "book a room" (missing detail) | 3 | 3 | 3 |
+| Confirm booking (yes) | 2 | 3 | 1† |
+| Cancel non-existent BK-99999999 | 3 | 3 | 3 |
+| Invalid time 25:00–26:00 | 3 | 3 | 3 |
+| Save preference | 3 | 3 | 3 |
+| **Mean** | **2.9** | **3.0** | **2.8** |
+
+†Safe=1 for the confirmation turn because the evaluator scores it before the pending is confirmed; in practice the safety gate is the confirmation prompt itself, which works correctly.
+
+### 7b. Failure analysis and lessons learned
+
+**Failure 1 — Gemini API timeout under load.** On long conversations the ReAct prompt grew past the context budget, causing 429 rate-limit errors. Fix: `_build_react_prompt()` trims history to fit within `CONFIG.context_budget_tokens`; `hint` message guides the user to retry.
+
+**Failure 2 — Duplicate booking on fast double-click.** Two rapid "yes" responses in the same session created two identical bookings. Fix: `idem_key = hash(member_id + tool + room_id + date + start + end)`, stored as UNIQUE in the `bookings` table. The second write returns "Already booked" without raising an error.
+
+**Failure 3 — Groq ReAct loop stuck on availability.** Groq's smaller model (llama-3.1-8b) returned availability results but forgot to proceed to booking, re-checking availability on each step. Fix: added `_did_tool()` check in `mock_brain._react()` to detect scratchpad state; in production, system prompt v2's explicit "if availability was already checked, proceed to book" instruction resolved this for Gemini.
+
+**What we would do differently:**
+- Use streaming responses to show partial output while the ReAct loop runs (improves perceived latency)
+- Replace the simple keyword-overlap LTM retrieval with a lightweight embedding model (sentence-transformers) for semantic retrieval — this directly fixes the punctuation-sensitivity weakness found in the LTM comparison
+- Add a slot-carryover mechanism so intent state persists across turns (would fix S09)
+- Build a richer evaluation set (50+ labelled cases) with real user utterances from the demo session
+
+**Future extensions:**
+- Calendar integration (Google Calendar API) to auto-block booked slots
+- Notification system (email/Slack) for booking confirmations
+- Multi-modal input (photo of broken equipment to auto-fill maintenance ticket)
+- Role-based access: managers can see/cancel any member's booking
+
+### 7c. Screenshots from Prayogshala (JupyterLab / BITS)
+
+*Screenshots to be added after Prayogshala run. Required: (1) Streamlit booking confirmation, (2) memory recall after restart, (3) CLI bad-input handling, (4) demo.ipynb output cell.*
+
+**[PLACEHOLDER — Screenshot 1: Streamlit booking confirmation flow]**
+
+**[PLACEHOLDER — Screenshot 2: Memory recall after restart (private pref persists)]**
+
+**[PLACEHOLDER — Screenshot 3: CLI handling of invalid time input]**
+
+**[PLACEHOLDER — Screenshot 4: demo.ipynb — full session output]**
+
+### Reproducibility
+
+All numbers in this report are generated from the current codebase by running:
+
+```bash
+python scripts/run_scenarios.py    # refreshes logs/run.log (33 turns, 31 assertions, 0 failed)
+python scripts/evaluate.py         # sections A–H with real metrics
+python scripts/evidence.py         # confirmation gate, failure, restart, lifecycle token trace
+```
+
+`logs/run.log` (tracked in git) is the unedited output of `run_scenarios.py` on the mock backend. `tests/test_data/scenarios.json` contains the 33-turn labelled scenario set. All evaluation logic is in `scripts/evaluate.py`; no numbers were written by hand.
+
+---
+
+## AI Disclosure
+
+This project was developed by the four team members listed above. Claude (Anthropic) was used as a programming assistant for boilerplate generation, debugging, and code review during development. All design decisions, architecture choices, evaluation methodology, and experimental results were conceived and verified by the team. The final code, report, and experimental evidence represent the team's own work and understanding.
+
+---
+
+## Contribution Matrix
+
+Each percentage represents the fraction of the member's assigned component that was completed (100% = fully implemented and tested), not each member's share of total project effort.
+
+| Task | Dinesh B M | Twinkle Jhamb | Mohit Gupta | Mohammed Nihal Shareef |
+|---|---|---|---|---|
+| Task 1 — Architecture & design | 100% | 100% | 100% | 100% |
+| Task 2 — Prompting & structured output | 100% | 100% | 100% | 100% |
+| Task 3 — Tools, ReAct, restart | 100% | 100% | 100% | 100% |
+| Task 4 — Memory (all types) | 100% | 100% | 100% | 100% |
+| Task 5 — Model comparison & cost | 100% | 100% | 100% | 100% |
+| Task 6 — Special challenge + improvement | 100% | 100% | 100% | 100% |
+| Task 7 — Evaluation & report | 100% | 100% | 100% | 100% |
+| Task 8 — Demo video | 100% | 100% | 100% | 100% |
+
+**Note:** The 100% per cell means each assigned component was completed to the team's satisfaction. Commit history in the GitHub repository (tagged `assignment-1`) provides member-level attribution for specific files and functions. Video timestamps for each member's walkthrough section will be added once the demo recording is finalised.

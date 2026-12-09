@@ -19,8 +19,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 # Evidence scenarios demonstrate infrastructure features (confirmation gate,
-# error recovery, memory persistence) — these are LLM-independent, so always
-# use the deterministic mock backend for reliable, reproducible output.
 os.environ["SERVICEMATE_LLM"] = "mock"
 
 from servicemate.app import start_session                     # noqa: E402
@@ -55,6 +53,47 @@ def main() -> int:
     print("  PROOF: assistant reported the problem instead of claiming a cancellation.")
     say(b, "book a room on 2026-01-28 from 25:00 to 26:00")  # invalid time -> validated
     print("  PROOF: invalid input was caught and asked for correction, not booked.")
+
+    banner("4) AGENT LIFECYCLE — UNDERSTAND → PLAN → ACT → OBSERVE → RESPOND (token view)")
+    # Run one full multi-step booking turn in a dedicated session so we can
+    # filter the log afterwards and show every stage with its token count.
+    SID = "EV-LIFECYCLE"
+    lc_conn = get_conn(); reset_db(lc_conn); seed(lc_conn)
+    lc = start_session(member_id="MEM-1", session_date="2026-01-15",
+                       conn=lc_conn, session_id=SID)
+    say(lc, "is there a free room on 2026-01-20 from 10:00 to 11:00?")
+    say(lc, "book Kestrel please")
+    say(lc, "yes")
+    del lc; lc_conn.close()
+
+    # Read the log entries for this session
+    import json as _json
+    log_path = ROOT / "logs" / "run.log"
+    lc_entries: list[dict] = []
+    for raw in log_path.read_text().splitlines():
+        try:
+            rec = _json.loads(raw)
+        except Exception:
+            continue
+        if rec.get("session_id") == SID:
+            lc_entries.append(rec)
+
+    print("  Multi-step request: 'is there a free room → book Kestrel → yes'")
+    print(f"  {'Turn':>4s} {'Stage':22s} {'Purpose':8s} {'Prompt tok':>11s} {'Completion':>11s} {'Latency':>8s}")
+    for rec in lc_entries:
+        if rec.get("kind") == "llm_call":
+            print(f"  {str(rec.get('turn','')):>4s} {'llm_call':22s} {rec.get('purpose',''):8s} "
+                  f"{rec.get('prompt_tokens',0):>11d} {rec.get('completion_tokens',0):>11d} "
+                  f"{rec.get('latency_ms',0):>7.1f}ms")
+        elif rec.get("kind") == "tool_call":
+            print(f"  {str(rec.get('turn','')):>4s} {'tool: '+rec.get('tool',''):22s} "
+                  f"{'':8s} {'':>11s} {'':>11s}  "
+                  f"ok={rec.get('ok','?')} | {rec.get('result_summary','')[:35]}")
+        elif rec.get("kind") == "lifecycle":
+            step = rec.get("step","")
+            if step in ("understand.nlu", "plan.think", "confirm.yes"):
+                print(f"  {str(rec.get('turn','')):>4s} lifecycle:{step:16s} "
+                      f"{'':8s} {'':>11s} {'':>11s}  {str(rec.get('detail',''))[:40]}")
 
     banner("3) MEMORY AFTER A RESTART")
     # 3a: a saved fact survives a restart.

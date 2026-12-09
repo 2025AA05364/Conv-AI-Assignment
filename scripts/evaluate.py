@@ -3,7 +3,10 @@
 Sections:
   A. NLU quality (Task 2b): intent accuracy + slot-F1 on a labelled set, with a
      hard-case breakdown (missing details / multi-ask). Compares zero-shot vs few-shot.
-  B. ReAct vs baseline (Task 3c): task completion on multi-step cases.
+  B. ReAct vs baseline (Task 3c): task completion on 10 multi-step cases; tracks
+     success rate and latency for both agents.
+  B2. Long-term memory retrieval (Task 4c): keyword+recency vs recency-only; tracks
+     recall accuracy on 5 labelled queries over 6 synthetic facts.
   C. Short-term memory (Task 4b): window vs summary — token cost + forgotten turns.
   D. Token budget (Task 4e): two trim strategies on an over-budget prompt.
   E. Prompt version comparison (Task 2a): v1 vs v2 on refusal + clarification rate.
@@ -21,6 +24,7 @@ score identically for both approaches — the real delta appears with Gemini.
 from __future__ import annotations
 
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -131,36 +135,188 @@ def eval_nlu(fewshot: bool):
     }
 
 
-# -- B. ReAct vs baseline ---------------------------------------------------
-MULTISTEP = [
-    ["any room free on 2026-02-02 from 14:00 to 15:00 for 4 people?", "book me one", "yes"],
-    ["I need a room on 2026-02-03 from 10:00 to 11:00, book a free one", "yes"],
+# -- B. ReAct vs baseline (10 scenarios) -----------------------------------
+# Each scenario specifies turns to run and a success metric. The same set is
+# run against both the full ReAct agent and the one-shot Baseline to isolate
+# the value of the multi-step loop.
+
+REACT_SCENARIOS = [
+    {"id": "S01", "desc": "Availability query → 'book me one' → confirm",
+     "turns": ["any room free on 2026-02-02 from 14:00 to 15:00 for 4 people?",
+               "book me one", "yes"],
+     "metric": "booking"},
+    {"id": "S02", "desc": "Direct find-and-book in one turn",
+     "turns": ["I need a room on 2026-02-03 from 10:00 to 11:00, book a free one", "yes"],
+     "metric": "booking"},
+    {"id": "S03", "desc": "Floor-6 constraint → auto-book",
+     "turns": ["find me a floor 6 room on 2026-02-04 from 14:00 to 15:00 and book it", "yes"],
+     "metric": "booking_floor6"},
+    {"id": "S04", "desc": "VC-room requirement → book",
+     "turns": ["book a room with video conferencing on 2026-02-05 from 10:00 to 11:00", "yes"],
+     "metric": "booking_vc"},
+    {"id": "S05", "desc": "Explicit availability check then 'book it'",
+     "turns": ["is Kestrel free on 2026-02-06 from 09:00 to 10:00?",
+               "yes please book Kestrel", "yes"],
+     "metric": "booking"},
+    {"id": "S06", "desc": "All details given up-front → single confirm",
+     "turns": ["book Merlin on 2026-02-07 from 11:00 to 12:00", "yes"],
+     "metric": "booking"},
+    {"id": "S07", "desc": "Large-capacity search (12+) → book only qualifying room",
+     "turns": ["I need a room for 12 people on 2026-02-08 from 14:00 to 15:00",
+               "book it", "yes"],
+     "metric": "booking_cap12"},
+    {"id": "S08", "desc": "Maintenance ticket: location + description → confirm",
+     "turns": ["the AC in Kestrel is not working, please raise a maintenance ticket", "yes"],
+     "metric": "ticket"},
+    {"id": "S09", "desc": "Missing time → agent asks → user provides → book",
+     "turns": ["book Harrier on 2026-02-09", "from 09:00 to 10:00", "yes"],
+     "metric": "booking"},
+    {"id": "S10", "desc": "Idempotent double-booking: second attempt is a no-op",
+     "turns": ["book Kite on 2026-02-10 from 15:00 to 16:00", "yes",
+               "book Kite on 2026-02-10 from 15:00 to 16:00", "yes"],
+     "metric": "idempotent"},
 ]
 
 
-def _run_agent(cls_name, turns):
-    conn = get_conn()
-    reset_db(conn); seed(conn)
-    state = ConversationState(session_id=f"EVAL-{cls_name}", account_id="ACC-100",
-                              member_id="MEM-1", session_date="2026-02-01")
-    if cls_name == "react":
-        from servicemate.agent import Agent
-        agent = Agent(state, conn, llm=get_llm())
-    else:
-        agent = BaselineAgent(state, conn, llm=get_llm())
-    for t in turns:
-        agent.handle_turn(t)
-    booked = conn.execute("SELECT COUNT(*) c FROM bookings WHERE status='booked'").fetchone()["c"]
-    conn.close()
-    return booked
+def _check_metric(conn, metric: str) -> bool:
+    if metric == "booking":
+        return conn.execute(
+            "SELECT COUNT(*) c FROM bookings WHERE status='booked'"
+        ).fetchone()["c"] >= 1
+    if metric == "booking_floor6":
+        return conn.execute(
+            """SELECT COUNT(*) c FROM bookings b JOIN rooms r ON b.room_id=r.room_id
+               WHERE b.status='booked' AND r.floor='6'"""
+        ).fetchone()["c"] >= 1
+    if metric == "booking_vc":
+        return conn.execute(
+            """SELECT COUNT(*) c FROM bookings b JOIN rooms r ON b.room_id=r.room_id
+               WHERE b.status='booked' AND r.has_vc=1"""
+        ).fetchone()["c"] >= 1
+    if metric == "booking_cap12":
+        return conn.execute(
+            """SELECT COUNT(*) c FROM bookings b JOIN rooms r ON b.room_id=r.room_id
+               WHERE b.status='booked' AND r.capacity>=12"""
+        ).fetchone()["c"] >= 1
+    if metric == "ticket":
+        return conn.execute(
+            "SELECT COUNT(*) c FROM tickets WHERE status='open'"
+        ).fetchone()["c"] >= 1
+    if metric == "idempotent":
+        return conn.execute(
+            "SELECT COUNT(*) c FROM bookings WHERE status='booked'"
+        ).fetchone()["c"] == 1
+    return False
 
 
 def eval_react_vs_baseline():
-    out = {"react_completed": 0, "baseline_completed": 0, "total": len(MULTISTEP)}
-    for turns in MULTISTEP:
-        out["react_completed"] += 1 if _run_agent("react", turns) >= 1 else 0
-        out["baseline_completed"] += 1 if _run_agent("baseline", turns) >= 1 else 0
-    return out
+    rows = []
+    for sc in REACT_SCENARIOS:
+        for agent_type in ("react", "baseline"):
+            conn = get_conn(); reset_db(conn); seed(conn)
+            state = ConversationState(
+                session_id=f"EVAL-{agent_type.upper()}-{sc['id']}",
+                account_id="ACC-100", member_id="MEM-1", session_date="2026-02-01")
+            if agent_type == "react":
+                from servicemate.agent import Agent
+                agent = Agent(state, conn, llm=get_llm())
+            else:
+                agent = BaselineAgent(state, conn, llm=get_llm())
+            t0 = time.perf_counter()
+            for turn in sc["turns"]:
+                agent.handle_turn(turn)
+            elapsed_ms = round((time.perf_counter() - t0) * 1000)
+            success = _check_metric(conn, sc["metric"])
+            conn.close()
+            rows.append({"id": sc["id"], "desc": sc["desc"], "agent": agent_type,
+                         "success": success, "latency_ms": elapsed_ms})
+    return rows
+
+
+# -- B2. Long-term memory: keyword+recency vs recency-only ------------------
+# 6 facts with controlled timestamps (old vs recent) and 5 labelled queries.
+# For each query the relevant fact keys are known in advance.
+# Both retrieval strategies are applied to the same in-memory fact list;
+# recall = relevant facts retrieved / total relevant facts for that query.
+
+LTM_FACTS = [
+    # (key, value, updated_at)  — spread across 12 days so recency order is deterministic
+    ("preference",      "ground-floor rooms",          "2026-01-01T10:00:00"),  # oldest
+    ("team",            "Falcon Squad",                "2026-01-02T10:00:00"),
+    ("schedule",        "morning sessions preferred",  "2026-01-03T10:00:00"),
+    ("name",            "Aarav",                       "2026-01-10T10:00:00"),
+    ("floor_preference","5th floor always",            "2026-01-11T10:00:00"),
+    ("vc_requirement",  "needs video conferencing",    "2026-01-12T10:00:00"),  # newest
+]
+
+LTM_QUERIES = [
+    # (query, relevant_keys)
+    ("floor preference?",           ["preference", "floor_preference"]),
+    ("team name?",                  ["team", "name"]),
+    ("video conferencing required?",["vc_requirement"]),
+    ("morning schedule?",           ["schedule"]),
+    ("floor and schedule?",         ["preference", "floor_preference", "schedule"]),
+]
+
+
+def _ltm_keyword_recency(facts: list[dict], query: str, limit: int) -> list[dict]:
+    q_terms = {w.lower() for w in query.split() if len(w) > 2}
+    scored = []
+    for f in facts:
+        text = f"{f['key']} {f['value']}".lower()
+        overlap = sum(1 for t in q_terms if t in text)
+        scored.append((overlap, f["updated_at"], f))
+    scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    result = [f for ov, _, f in scored if ov > 0][:limit]
+    return result or facts[:limit]
+
+
+def _ltm_recency_only(facts: list[dict], query: str, limit: int) -> list[dict]:
+    return sorted(facts, key=lambda f: f["updated_at"], reverse=True)[:limit]
+
+
+def eval_long_term_memory():
+    conn = get_conn(); reset_db(conn); seed(conn)
+    for key, value, ts in LTM_FACTS:
+        conn.execute(
+            "INSERT INTO memory_facts "
+            "(account_id, member_id, scope, key, value, updated_at, source) "
+            "VALUES (?,?,?,?,?,?,?)",
+            ("ACC-100", "MEM-1", "private", key, value, ts, "test"),
+        )
+    conn.commit()
+    facts = [dict(r) for r in conn.execute(
+        "SELECT * FROM memory_facts WHERE account_id='ACC-100' AND member_id='MEM-1'"
+    ).fetchall()]
+    conn.close()
+
+    strategies = {
+        "keyword_recency": _ltm_keyword_recency,
+        "recency_only":    _ltm_recency_only,
+    }
+    results: dict[str, list] = {s: [] for s in strategies}
+    for query, relevant_keys in LTM_QUERIES:
+        limit = len(relevant_keys)
+        for strat_name, fn in strategies.items():
+            retrieved = fn(facts, query, limit)
+            retrieved_keys = {f["key"] for f in retrieved}
+            hit = sum(1 for k in relevant_keys if k in retrieved_keys)
+            results[strat_name].append({
+                "query": query, "relevant": relevant_keys,
+                "retrieved": list(retrieved_keys),
+                "hit": hit, "total": len(relevant_keys),
+            })
+
+    summary = {}
+    for strat_name, rows in results.items():
+        total_rel = sum(r["total"] for r in rows)
+        total_hit = sum(r["hit"]   for r in rows)
+        summary[strat_name] = {
+            "rows": rows,
+            "recall": round(total_hit / total_rel, 2) if total_rel else 0,
+            "total_hit": total_hit, "total_rel": total_rel,
+        }
+    return summary
 
 
 # -- C. Short-term memory ---------------------------------------------------
@@ -405,9 +561,15 @@ def eval_temperature():
                 {"role": "user", "content": TEST_UTT},
             ]
             resp = agent.llm.chat(msgs, temperature=temp, purpose="nlu")
-            obj = parse_json(resp.text)
-            if obj is not None:
-                valid += 1
+            if not resp.ok or not resp.text:
+                pass  # API error counts as invalid JSON
+            else:
+                try:
+                    obj = parse_json(resp.text)
+                    if obj is not None:
+                        valid += 1
+                except Exception:
+                    pass
         results[temp] = {"valid_rate": round(valid / N_REPS, 2), "n": N_REPS}
     return results
 
@@ -458,11 +620,32 @@ def main() -> int:
               f"(P={m['slot_precision']:.2f} R={m['slot_recall']:.2f}) "
               f"hard_intent_acc={m['hard_intent_acc']:.2f}")
 
-    print("\n== B. ReAct vs baseline (Task 3c) ==")
-    b = eval_react_vs_baseline()
-    print(f"  multi-step cases: {b['total']}")
-    print(f"  ReAct completed:    {b['react_completed']}/{b['total']}")
-    print(f"  baseline completed: {b['baseline_completed']}/{b['total']}")
+    print("\n== B. ReAct vs baseline — 10 scenarios (Task 3c) ==")
+    react_rows = eval_react_vs_baseline()
+    react_res  = {r["id"]: r for r in react_rows if r["agent"] == "react"}
+    base_res   = {r["id"]: r for r in react_rows if r["agent"] == "baseline"}
+    react_ok   = sum(1 for r in react_res.values()  if r["success"])
+    base_ok    = sum(1 for r in base_res.values()   if r["success"])
+    total_sc   = len(REACT_SCENARIOS)
+    print(f"  {'ID':4s} {'Description':45s} {'ReAct':>6s} {'Baseline':>9s}  {'ms(R)':>6s}")
+    for sc in REACT_SCENARIOS:
+        rr = react_res[sc["id"]]; br = base_res[sc["id"]]
+        print(f"  {sc['id']:4s} {sc['desc'][:45]:45s} {'OK' if rr['success'] else 'FAIL':>6s} "
+              f"{'OK' if br['success'] else 'FAIL':>9s}  {rr['latency_ms']:>6d}")
+    print(f"  {'TOTAL':4s} {'':45s} {react_ok:>4d}/{total_sc}  {base_ok:>4d}/{total_sc}")
+
+    print("\n== B2. Long-term memory: keyword+recency vs recency-only (Task 4c) ==")
+    ltm = eval_long_term_memory()
+    print(f"  {'Query':35s} {'Relevant':20s} {'K+R hits':>8s} {'RO hits':>8s}")
+    for i, q_data in enumerate(LTM_QUERIES):
+        query, rel_keys = q_data
+        kr_row = ltm["keyword_recency"]["rows"][i]
+        ro_row = ltm["recency_only"]["rows"][i]
+        print(f"  {query:35s} {str(rel_keys):20s} {kr_row['hit']:>3d}/{kr_row['total']:d}       "
+              f"{ro_row['hit']:>3d}/{ro_row['total']:d}")
+    print(f"  {'Overall recall':35s} {'':20s} "
+          f"{ltm['keyword_recency']['recall']:>7.0%}   "
+          f"{ltm['recency_only']['recall']:>7.0%}")
 
     print("\n== C. Short-term memory (Task 4b) ==")
     for strat, r in eval_short_term().items():

@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .env
 data/*.db
-logs/
+logs/*.bak
 .pytest_cache/
 .DS_Store
+# keep logs/run.log tracked — required by assignment submission checklist

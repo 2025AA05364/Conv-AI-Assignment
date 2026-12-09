@@ -119,7 +119,7 @@ class GeminiLLM(BaseLLM):
                 )
                 if e.code not in (429, 503):
                     break  # don't retry 404s, auth errors, etc.
-            except (urllib.error.URLError, TimeoutError) as e:
+            except (urllib.error.URLError, TimeoutError, OSError) as e:
                 latency = (time.perf_counter() - t0) * 1000
                 last_err = LLMResponse(
                     text="", model=self.name,
@@ -227,7 +227,7 @@ class GroqLLM(BaseLLM):
                 )
                 if e.code not in (429, 503):
                     break
-            except (urllib.error.URLError, TimeoutError) as e:
+            except (urllib.error.URLError, TimeoutError, OSError) as e:
                 latency = (time.perf_counter() - t0) * 1000
                 last_err = LLMResponse(
                     text="", model=self.name,

@@ -480,11 +480,10 @@ h1, h2, h3, h4, p, label {
 
 /* ── Chat input ─────────────────────────────────────────────────────────── */
 [data-testid="stChatInputContainer"] {
-    background: #111C2C !important;
     border: 1px solid #30435D !important;
     border-radius: 14px !important;
     padding: 5px 8px !important;
-    box-shadow: 0 6px 22px rgba(0,0,0,.2);
+    box-shadow: 0 2px 8px rgba(0,0,0,.2);
 }
 
 [data-testid="stChatInputContainer"]:focus-within {
@@ -492,17 +491,19 @@ h1, h2, h3, h4, p, label {
     box-shadow: 0 0 0 3px rgba(59,130,246,.12) !important;
 }
 
-[data-testid="stChatInputContainer"] textarea {
-    color: #F1F5F9 !important;
-    background: transparent !important;
+[data-testid="stChatInputContainer"] textarea,
+[data-testid="stChatInputContainer"] input {
+    caret-color: #60A5FA !important;
     font-size: .88rem !important;
     font-family: 'Inter', sans-serif !important;
 }
 
-[data-testid="stChatInputContainer"] textarea::placeholder {
-    color: #73849B !important;
+[data-testid="stChatInputContainer"] textarea::placeholder,
+[data-testid="stChatInputContainer"] input::placeholder {
+    color: #6B7E99 !important;
 }
 
+[data-testid="stChatInputSubmitButton"] > button,
 [data-testid="stChatInputContainer"] button {
     background: #2563EB !important;
     border-radius: 9px !important;
@@ -510,6 +511,7 @@ h1, h2, h3, h4, p, label {
     border: none !important;
 }
 
+[data-testid="stChatInputSubmitButton"] > button:hover,
 [data-testid="stChatInputContainer"] button:hover {
     background: #3B82F6 !important;
 }
@@ -791,11 +793,9 @@ def _get_or_create_agent(member_id: str, session_date: str, backend: str):
             st.error(f"Cannot start agent: {exc}")
             st.stop()
 
-        st.session_state.update({
-            "agent": agent,
-            "agent_key": key,
-            "history": [],
-        })
+        st.session_state["agent"] = agent
+        st.session_state["agent_key"] = key
+        st.session_state.setdefault("history", [])  # don't overwrite a loaded conversation
 
     return st.session_state["agent"]
 
@@ -924,7 +924,7 @@ def _get_model_stats() -> dict:
 # ── Sidebar ───────────────────────────────────────────────────────────────────
 with st.sidebar:
 
-    st.markdown("""
+    st.html("""
     <div style="text-align:center;padding:14px 0 18px;">
         <div style="
             width:57px;height:57px;margin:auto;
@@ -951,7 +951,7 @@ with st.sidebar:
             </span>
         </div>
     </div>
-    """, unsafe_allow_html=True)
+    """)
 
     st.divider()
 
@@ -1130,9 +1130,51 @@ with st.sidebar:
     st.markdown("##### 🛠️ SESSION ACTIONS")
 
     if st.button("＋ New conversation", use_container_width=True):
+        history = st.session_state.get("history", [])
+        if history:
+            import datetime
+            preview = next(
+                (m["text"][:45] for m in history if m["role"] == "user"),
+                "Conversation",
+            )
+            ts = datetime.datetime.now().strftime("%b %d, %H:%M")
+            past_list = st.session_state.setdefault("past_conversations", [])
+            conv_id = f"conv_{len(past_list)}"
+            past_list.insert(0, {
+                "id": conv_id,
+                "timestamp": ts,
+                "preview": preview,
+                "messages": list(history),  # snapshot copy
+            })
         for key in ("agent", "agent_key", "history", "_pending_input"):
             st.session_state.pop(key, None)
         st.rerun()
+
+    # Past conversations — use on_click so history is set before rerender
+    past = st.session_state.get("past_conversations", [])
+    if past:
+        st.markdown(
+            "<div style='font-size:.72rem;color:#8192AA;"
+            "text-transform:uppercase;letter-spacing:.06em;"
+            "margin:10px 0 4px;'>💬 Past Conversations</div>",
+            unsafe_allow_html=True,
+        )
+
+        def _load_past(conv_id: str) -> None:
+            for c in st.session_state.get("past_conversations", []):
+                if c["id"] == conv_id:
+                    st.session_state["history"] = list(c["messages"])
+                    break
+
+        for conv in past:
+            preview_text = conv["preview"][:32] + ("…" if len(conv["preview"]) > 32 else "")
+            st.button(
+                f"🕐 {preview_text}  ·  {conv['timestamp']}",
+                key=f"load_{conv['id']}",
+                use_container_width=True,
+                on_click=_load_past,
+                args=(conv["id"],),
+            )
 
     if st.button("🗑️ Reset database", use_container_width=True):
         from servicemate.db.database import reset_db, seed
@@ -1148,7 +1190,7 @@ with st.sidebar:
 
     st.divider()
 
-    st.markdown("""
+    st.html("""
     <div style="text-align:center;padding:10px 0;
                 font-size:.67rem;line-height:1.9;color:#75879E;">
         <b style="color:#A7B7CC;">GROUP 110</b><br>
@@ -1156,7 +1198,7 @@ with st.sidebar:
         Shared account · ACC-100<br>
         <span style="color:#4ADE80;">● Private memory isolation enabled</span>
     </div>
-    """, unsafe_allow_html=True)
+    """)
 
 
 # ── Main application state ────────────────────────────────────────────────────
@@ -1174,7 +1216,7 @@ backend_label = (
 
 
 # ── Header ────────────────────────────────────────────────────────────────────
-st.markdown(f"""
+st.html(f"""
 <div class="top-header">
     <div class="brand-area">
         <div class="brand-icon">🏢</div>
@@ -1191,50 +1233,14 @@ st.markdown(f"""
         <div class="meta-pill">⚡ {safe(backend_label)}</div>
     </div>
 </div>
-""", unsafe_allow_html=True)
+""")
 
 
 # ── Data snapshots ────────────────────────────────────────────────────────────
 bookings = _bookings_snapshot(conn, member_id)
 facts = _memory_snapshot(conn, "ACC-100", member_id)
 model_stats = _get_model_stats()
-
-
-# ── KPI row ───────────────────────────────────────────────────────────────────
-total_bookings = len(bookings)
-memory_count = len(facts)
 total_calls = sum(data["calls"] for data in model_stats.values())
-
-k1, k2, k3 = st.columns(3)
-
-with k1:
-    st.markdown(f"""
-    <div class="kpi-card">
-        <div class="kpi-label">📅 MY BOOKINGS</div>
-        <div class="kpi-value">{total_bookings:02d}</div>
-        <div class="kpi-note">Recent reservations</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-with k2:
-    st.markdown(f"""
-    <div class="kpi-card">
-        <div class="kpi-label">🧠 MEMORY FACTS</div>
-        <div class="kpi-value">{memory_count:02d}</div>
-        <div class="kpi-note">Available preferences</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-with k3:
-    st.markdown(f"""
-    <div class="kpi-card">
-        <div class="kpi-label">⚡ MODEL CALLS</div>
-        <div class="kpi-value">{total_calls:02d}</div>
-        <div class="kpi-note">Recorded LLM requests</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-st.markdown("<div style='height:20px'></div>", unsafe_allow_html=True)
 
 
 # ── Main two-column layout ────────────────────────────────────────────────────
@@ -1244,7 +1250,7 @@ chat_col, panel_col = st.columns([2.15, 1], gap="large")
 # ── Chat section ──────────────────────────────────────────────────────────────
 with chat_col:
 
-    st.markdown("""
+    st.html("""
     <div class="section-heading">
         <div>
             <div class="section-title">💬 Assistant Conversation</div>
@@ -1253,13 +1259,13 @@ with chat_col:
             </div>
         </div>
     </div>
-    """, unsafe_allow_html=True)
+    """)
 
     history: list[dict] = st.session_state.get("history", [])
 
     # Welcome screen
     if not history:
-        st.markdown(f"""
+        st.html(f"""
         <div class="welcome-card">
             <div class="welcome-icon">🏢</div>
             <div class="welcome-title">
@@ -1294,7 +1300,7 @@ with chat_col:
                 </div>
             </div>
         </div>
-        """, unsafe_allow_html=True)
+        """)
 
     # Conversation history
     else:
@@ -1328,62 +1334,85 @@ with chat_col:
 
             st.rerun()
 
-    # Quick actions
-    st.markdown("""
-    <div style="margin:18px 0 9px;">
-        <div class="section-title" style="font-size:.79rem;">
-            ✨ QUICK ACTIONS
+    # Quick actions — shown only on the welcome screen
+    if not history:
+        st.html("""
+        <div style="margin:18px 0 9px;">
+            <div class="section-title" style="font-size:.79rem;">
+                ✨ QUICK ACTIONS
+            </div>
+            <div class="section-subtitle">
+                Start with one of these common requests
+            </div>
         </div>
-        <div class="section-subtitle">
-            Start with one of these common requests
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+        """)
 
-    suggestions = [
-        ("🔍 Check rooms", "Is any room free on 2026-01-20 from 10:00 to 11:00?"),
-        ("📅 Book Kestrel", "Book Kestrel on 2026-01-20 from 10:00 to 11:00"),
-        ("📋 My bookings", "What are my bookings?"),
-        ("🧠 My memory", "What do you remember about me?"),
-        ("🔧 Raise ticket", "The projector in Kestrel is broken"),
-    ]
+        suggestions = [
+            ("🔍 Check rooms", "Is any room free on 2026-01-20 from 10:00 to 11:00?"),
+            ("📅 Book Kestrel", "Book Kestrel on 2026-01-20 from 10:00 to 11:00"),
+            ("📋 My bookings", "What are my bookings?"),
+            ("🧠 My memory", "What do you remember about me?"),
+            ("🔧 Raise ticket", "The projector in Kestrel is broken"),
+        ]
 
-    first_row = st.columns(3)
-    second_row = st.columns(2)
+        first_row = st.columns(3)
+        second_row = st.columns(2)
 
-    action_columns = first_row + second_row
+        action_columns = first_row + second_row
 
-    for index, (label, message) in enumerate(suggestions):
-        with action_columns[index]:
-            if st.button(
-                label,
-                key=f"chip_{index}",
-                use_container_width=True,
-            ):
-                missing_key = (
-                    backend == "gemini"
-                    and not st.session_state.get("applied_gemini_key")
-                ) or (
-                    backend == "groq"
-                    and not st.session_state.get("applied_groq_key")
-                )
+        for index, (label, message) in enumerate(suggestions):
+            with action_columns[index]:
+                if st.button(
+                    label,
+                    key=f"chip_{index}",
+                    use_container_width=True,
+                ):
+                    missing_key = (
+                        backend == "gemini"
+                        and not st.session_state.get("applied_gemini_key")
+                    ) or (
+                        backend == "groq"
+                        and not st.session_state.get("applied_groq_key")
+                    )
 
-                if missing_key:
-                    st.toast("Please apply your API key in the sidebar.")
-                else:
-                    st.session_state.setdefault("history", []).append({
-                        "role": "user",
-                        "text": message,
-                    })
-                    st.session_state["_pending_input"] = message
-                    st.rerun()
+                    if missing_key:
+                        st.toast("Please apply your API key in the sidebar.")
+                    else:
+                        st.session_state.setdefault("history", []).append({
+                            "role": "user",
+                            "text": message,
+                        })
+                        st.session_state["_pending_input"] = message
+                        st.rerun()
+
+    # ── Chat input (inside chat_col → aligns with messages above) ────────────
+    if prompt := st.chat_input(
+        "Message ServiceMate...  (e.g. Is Kestrel free tomorrow 2–3pm?)"
+    ):
+        missing_key = (
+            backend == "gemini"
+            and not st.session_state.get("applied_gemini_key")
+        ) or (
+            backend == "groq"
+            and not st.session_state.get("applied_groq_key")
+        )
+
+        if missing_key:
+            st.toast("Enter your API key in the sidebar and apply it first.")
+        else:
+            st.session_state.setdefault("history", []).append({
+                "role": "user",
+                "text": prompt,
+            })
+            st.session_state["_pending_input"] = prompt
+            st.rerun()
 
 
 # ── Right information panel ───────────────────────────────────────────────────
 with panel_col:
 
     # Bookings
-    st.markdown(f"""
+    st.html(f"""
     <div class="panel-card">
         <div class="panel-title">
             <span class="panel-title-icon">📅</span>
@@ -1391,10 +1420,10 @@ with panel_col:
         </div>
         {_render_bookings(bookings)}
     </div>
-    """, unsafe_allow_html=True)
+    """)
 
     # Memory
-    st.markdown(f"""
+    st.html(f"""
     <div class="panel-card">
         <div class="panel-title">
             <span class="panel-title-icon">🧠</span>
@@ -1402,7 +1431,7 @@ with panel_col:
         </div>
         {_render_facts(facts)}
     </div>
-    """, unsafe_allow_html=True)
+    """)
 
     # Model analytics
     if model_stats:
@@ -1429,11 +1458,15 @@ with panel_col:
             </div>
             """
 
-        st.markdown(f"""
+        st.html(f"""
         <div class="panel-card">
             <div class="panel-title">
                 <span class="panel-title-icon">⚡</span>
                 Model Analytics
+                <span style="margin-left:auto;font-size:.72rem;
+                             color:#60A5FA;font-weight:600;">
+                    {total_calls} calls
+                </span>
             </div>
             {analytics_html}
             <div class="small-note">
@@ -1442,10 +1475,10 @@ with panel_col:
                 Latency = average milliseconds per call
             </div>
         </div>
-        """, unsafe_allow_html=True)
+        """)
 
     else:
-        st.markdown("""
+        st.html("""
         <div class="panel-card">
             <div class="panel-title">
                 <span class="panel-title-icon">⚡</span>
@@ -1455,7 +1488,7 @@ with panel_col:
                 No model usage data available yet.
             </div>
         </div>
-        """, unsafe_allow_html=True)
+        """)
 
     # Debug information
     state = agent.state
@@ -1466,29 +1499,3 @@ with panel_col:
             "pending": str(state.pending) if state.pending else None,
             "slots": state.slots,
         })
-
-
-# ── Chat input ────────────────────────────────────────────────────────────────
-if prompt := st.chat_input(
-    "Message ServiceMate...  (e.g. Is Kestrel free tomorrow 2–3pm?)"
-):
-
-    missing_key = (
-        backend == "gemini"
-        and not st.session_state.get("applied_gemini_key")
-    ) or (
-        backend == "groq"
-        and not st.session_state.get("applied_groq_key")
-    )
-
-    if missing_key:
-        st.toast("Enter your API key in the sidebar and apply it first.")
-
-    else:
-        st.session_state.setdefault("history", []).append({
-            "role": "user",
-            "text": prompt,
-        })
-
-        st.session_state["_pending_input"] = prompt
-        st.rerun()
