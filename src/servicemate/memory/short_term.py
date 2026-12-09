@@ -13,6 +13,7 @@ measure token use and what each forgets.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 from ..tokens import count_tokens
 
@@ -53,6 +54,7 @@ class WindowMemory(ShortTermMemory):
 
 @dataclass
 class SummaryBufferMemory(ShortTermMemory):
+    MAX_SUMMARY_CHARS: ClassVar[int] = 240
     window: int = 4
     turns: list[Turn] = field(default_factory=list)
     summary: str = ""
@@ -70,9 +72,11 @@ class SummaryBufferMemory(ShortTermMemory):
         # Cheap extractive summary (no LLM call): keep it deterministic for tests.
         pieces = [f"{t.role}:{t.content}" for t in overflow]
         joined = " | ".join(pieces)
-        if len(joined) > 240:
-            joined = joined[:237] + "..."
+        if len(joined) > self.MAX_SUMMARY_CHARS:
+            joined = joined[:self.MAX_SUMMARY_CHARS - 3] + "..."
         self.summary = (self.summary + " || " + joined).strip(" |") if self.summary else joined
+        if len(self.summary) > self.MAX_SUMMARY_CHARS:
+            self.summary = "..." + self.summary[-(self.MAX_SUMMARY_CHARS - 3):]
 
     def render(self):
         out = []

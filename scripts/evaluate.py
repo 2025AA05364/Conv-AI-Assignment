@@ -35,6 +35,7 @@ from servicemate.baseline import BaselineAgent                  # noqa: E402
 from servicemate.conversation import ConversationState          # noqa: E402
 from servicemate.db.database import get_conn, reset_db, seed    # noqa: E402
 from servicemate.llm import get_llm                             # noqa: E402
+from servicemate.logging_util import RunLogger                   # noqa: E402
 from servicemate.memory.short_term import make_short_term       # noqa: E402
 from servicemate.structured import parse_json, recover_step     # noqa: E402
 
@@ -321,14 +322,40 @@ def eval_long_term_memory():
 
 # -- C. Short-term memory ---------------------------------------------------
 def eval_short_term():
-    transcript = [("user", f"message number {i} with some content about room {i}") for i in range(10)]
+    transcript = [
+        ("user", "I need a meeting room with wheelchair access."),
+        ("assistant", "What time and how many people?"),
+        ("user", "Tomorrow at 14:00, for six people."),
+        ("assistant", "When should the meeting end?"),
+        ("user", "At 15:00. We also need video conferencing."),
+        ("assistant", "Kestrel is free and has video conferencing."),
+        ("user", "Please book that room."),
+        ("assistant", "Shall I book Kestrel from 14:00 to 15:00?"),
+        ("user", "Yes."),
+        ("assistant", "Kestrel is booked."),
+    ]
+    checks = {
+        "accessibility": "wheelchair access",
+        "capacity": "six people",
+        "equipment": "video conferencing",
+        "room": "Kestrel",
+        "time": "14:00 to 15:00",
+    }
     results = {}
+    logger = RunLogger()
     for strat in ("window", "summary"):
         stm = make_short_term(strat, window=4)
         for role, content in transcript:
             stm.add(role, content)
-        results[strat] = {"tokens": stm.token_cost(), "forgotten_turns": stm.forgotten_count(),
-                          "kept_turns": len(stm.render())}
+        context = "\n".join(message["content"] for message in stm.render())
+        results[strat] = {
+            "tokens": stm.token_cost(),
+            "forgotten_turns": stm.forgotten_count(),
+            "kept_turns": len(transcript) - stm.forgotten_count(),
+            "retained_details": [name for name, text in checks.items() if text in context],
+            "missing_details": [name for name, text in checks.items() if text not in context],
+        }
+        logger.event("short_term_memory_eval", strategy=strat, window=4, **results[strat])
     return results
 
 
@@ -649,8 +676,10 @@ def main() -> int:
 
     print("\n== C. Short-term memory (Task 4b) ==")
     for strat, r in eval_short_term().items():
-        print(f"  {strat:8s} tokens={r['tokens']:4d} kept_turns={r['kept_turns']} "
-              f"forgotten={r['forgotten_turns']}")
+        print(f"  {strat:8s} tokens={r['tokens']:4d} verbatim={r['kept_turns']} "
+              f"dropped_from_window={r['forgotten_turns']}")
+        print(f"           retained: {', '.join(r['retained_details']) or 'none'}")
+        print(f"           missing: {', '.join(r['missing_details']) or 'none'}")
 
     print("\n== D. Token budget strategies (Task 4e) ==")
     d = eval_budget()

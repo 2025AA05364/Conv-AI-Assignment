@@ -106,10 +106,15 @@ class Step:
 
 def validate_step(obj: dict, known_tools: set[str]) -> tuple[Step | None, list[str]]:
     errs: list[str] = []
-    tool = obj.get("tool") or obj.get("action")
+    tool = obj.get("tool")
+    if tool in (None, ""):
+        tool = obj.get("action")
     if isinstance(tool, dict):  # some models nest {"action": {"tool":..,"args":..}}
         obj.setdefault("args", tool.get("args", {}))
-        tool = tool.get("tool") or tool.get("name")
+        nested_tool = tool.get("tool")
+        tool = tool.get("name") if nested_tool in (None, "") else nested_tool
+    if tool is not None and not isinstance(tool, str):
+        return Step(ask_user="Could you rephrase your request?"), ["tool name must be a string"]
     if tool in ("", "none", "null", None):
         tool = None
     if tool is not None and tool not in known_tools:
@@ -123,7 +128,7 @@ def validate_step(obj: dict, known_tools: set[str]) -> tuple[Step | None, list[s
     # Must do exactly one of: call a tool, ask the user, or finalize.
     if step.tool is None and not step.is_terminal:
         errs.append("step has no tool, no ask_user and no final")
-    return (step if not (errs and step.tool and step.tool not in known_tools) else step), errs
+    return step, errs
 
 
 def recover_step(obj) -> Step:

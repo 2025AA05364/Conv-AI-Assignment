@@ -3,7 +3,12 @@
 Covers: confirmation-before-write, no-fabrication, out-of-scope refusal,
 multi-step ReAct (availability -> book), and cross-session memory via restart.
 """
+import json
+
+import pytest
+
 from servicemate.app import start_session
+from servicemate.llm import LLMResponse
 
 
 def run(agent, lines):
@@ -55,3 +60,28 @@ def test_consent_before_saving_preference(conn):
     assert conn.execute("SELECT COUNT(*) c FROM memory_facts").fetchone()["c"] == 0
     a.handle_turn("yes")
     assert conn.execute("SELECT COUNT(*) c FROM memory_facts").fetchone()["c"] == 1
+
+
+@pytest.mark.parametrize("step", [
+    {"tool": ["book_room"]},
+    {"action": {"name": {"tool": "book_room"}}},
+    {"tool": [], "action": "book_room"},
+])
+def test_malformed_tool_name_asks_for_clarification(conn, monkeypatch, step):
+    agent = start_session(member_id="MEM-1", backend="mock", conn=conn)
+    chat = agent.llm.chat
+
+    def respond(messages, *, purpose, **kwargs):
+        if purpose == "react":
+            return LLMResponse(json.dumps(step), "mock", 0, 0, 0)
+        return chat(messages, purpose=purpose, **kwargs)
+
+    def unexpected_tool_call(*args, **kwargs):
+        pytest.fail("Malformed model output reached a tool")
+
+    monkeypatch.setattr(agent.llm, "chat", respond)
+    monkeypatch.setattr(agent, "_run_tool", unexpected_tool_call)
+    assert agent.handle_turn("book Kestrel tomorrow 10am to 11am") == (
+        "Could you rephrase your request?"
+    )
+    assert agent.state.pending is None

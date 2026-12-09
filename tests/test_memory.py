@@ -95,3 +95,17 @@ def test_short_term_window_forgets_oldest():
     rendered = [m["content"] for m in stm.render()]
     assert rendered == ["msg3", "msg4"]
     assert stm.forgotten_count() == 3
+
+
+def test_short_term_summary_stays_bounded():
+    stm = make_short_term("summary", window=4)
+    messages = [f"Message {i}: " + "room details " * 30 for i in range(30)]
+    for message in messages:
+        stm.add("user", message)
+        assert len(stm.summary) <= stm.MAX_SUMMARY_CHARS
+
+    summary, *recent = stm.render()
+    assert "Message 25:" in summary["content"]
+    assert "Message 0:" not in summary["content"]
+    assert [message["content"] for message in recent] == messages[-4:]
+    assert stm.forgotten_count() == 26
