@@ -18,12 +18,13 @@ from .agent import Agent
 from .conversation import ConversationState
 from .db.database import ensure_seeded, get_conn, reset_db, seed
 from .llm import get_llm
+from .logging_util import RunLogger
 
 
 def start_session(*, account_id: str = "ACC-100", member_id: str = "MEM-1",
                   session_date: str = "2026-01-12", backend: str | None = None,
                   prompt_version: str = "v2", session_id: str | None = None,
-                  conn=None) -> Agent:
+                  conn=None, logger: RunLogger | None = None) -> Agent:
     if conn is None:
         ensure_seeded()
         conn = get_conn()
@@ -31,7 +32,7 @@ def start_session(*, account_id: str = "ACC-100", member_id: str = "MEM-1",
         session_id=session_id or ("S-" + uuid.uuid4().hex[:6]),
         account_id=account_id, member_id=member_id, session_date=session_date,
     )
-    return Agent(state, conn, llm=get_llm(backend), prompt_version=prompt_version)
+    return Agent(state, conn, llm=get_llm(backend), logger=logger, prompt_version=prompt_version)
 
 
 def _member_name(conn, member_id: str) -> str:

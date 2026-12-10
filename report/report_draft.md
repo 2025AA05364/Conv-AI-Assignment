@@ -55,14 +55,31 @@ flowchart LR
 
 | Pattern | When used | Code path |
 |---|---|---|
-| **No loop** (direct call) | "what are my bookings?" / "what do you remember?" | Single tool call or `mem.recall_text()` — no ReAct loop |
-| **Router** | Intent classification routes `book_room` → tools, `out_of_scope` → polite refusal | `_run_nlu()` → intent dispatch |
-| **Workflow** (fixed steps) | Raise maintenance ticket: collect location + description → confirm → write | ReAct loop, deterministic 2-step path |
-| **ReAct** (dynamic multi-step) | "book me a free room at 2pm" | availability → pick room → book → confirm |
+| **Direct reply** | “What do you remember about me?” | After intent classification, `handle_turn()` calls `mem.recall_text()` and returns the member's visible memory. |
+| **Router** | “Is Kestrel free from 10 to 11?” | `_run_nlu()` extracts the intent and time slots. The agent enters `_react_loop()`, calls `check_room_availability`, and uses the result to answer. |
+| **Confirmation workflow** | “Book Kestrel,” followed by “yes” | The booking tool returns a preview. The agent saves the pending action in SQLite and pauses. On the next turn, `_resolve_pending()` handles the approval before intent classification. |
+| **ReAct** | “Book me a free room at 2 pm” | The agent uses tool results to decide the next step. It can check availability, choose a suitable room, and propose the booking for approval. |
+
+```mermaid
+flowchart TD
+    A[User message] --> B[Check pending action]
+    B -->|Confirmation or decline| C[Resolve action and reply]
+    B -->|Continue with the request| D[Classify intent and fill slots]
+    D -->|Memory intent| E[Handle memory directly]
+    D -->|Other intent| F[Plan next step]
+    F -->|Question or final answer| G[Reply to user]
+    F -->|Tool call| H[Run tool]
+    H -->|Approval required| I[Save pending action and ask for approval]
+    H -->|Tool result| J[Record observation in scratchpad]
+    J -->|Within step budget| F
+    J -->|Step budget reached| G
+```
+
+When a later session opens the same database, the agent loads the pending action for that account and member. Approval executes the original tool call with confirmation. Declining clears the pending action.
 
 ### 1d. Agent lifecycle — real system output with token counts
 
-A three-turn booking session (`is there a free room → book Kestrel → yes`) produces the following log entries. All numbers are from `logs/run.log`, session `EV-LIFECYCLE`.
+A three-turn booking session (`is there a free room → book Kestrel → yes`) produces the following trace. Run `python scripts/evidence.py` and see Section 4 for the lifecycle session and its token counts.
 
 | Turn | Stage | Purpose | Prompt tokens | Completion tokens |
 |---|---|---|---|---|

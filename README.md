@@ -95,8 +95,10 @@ python scripts/model_cost.py --price gpt-4o-mini=0.60   # per-model tokens + mon
 python scripts/optimize_prompt.py --iters 4             # OPRO/GEPA-style prompt optimizer (Task 6 own improvement)
 python scripts/evidence.py        # the 3 required appendix scenarios (Task 7c)
 ```
-Every LLM and tool call is appended to `logs/run.log` (JSONL). All report
-numbers must be computed from that file.
+Regular runs use `logs/run.log` (JSONL) by default. The evidence script uses the
+offline mock backend and its own temporary SQLite databases and log. It
+validates each appendix scenario and prints the transcripts and lifecycle
+trace to the terminal. Capture the terminal output for the appendix.
 
 ## Layout
 ```
