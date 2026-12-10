@@ -155,7 +155,7 @@ h1, h2, h3, h4, p, label {
     gap: 18px;
     padding: 17px 22px;
     margin-bottom: 24px;
-    background: linear-gradient(115deg, #111E31, #101827);
+    background: linear-gradient(115deg, #111E31, #14231E);
     border: 1px solid var(--border);
     border-radius: 15px;
     box-shadow: 0 8px 28px rgba(0,0,0,.18);
@@ -187,7 +187,7 @@ h1, h2, h3, h4, p, label {
 }
 
 .brand-subtitle {
-    color: #91A0B5;
+    color: #9CB8AC;
     font-size: .74rem;
     margin-top: 3px;
 }
@@ -272,7 +272,7 @@ h1, h2, h3, h4, p, label {
     padding: 15px;
     border: 1px solid var(--border);
     border-radius: 12px;
-    background: linear-gradient(145deg, #131F32, #101827);
+    background: linear-gradient(145deg, #131F32, #14231E);
     min-height: 104px;
 }
 
@@ -365,7 +365,7 @@ h1, h2, h3, h4, p, label {
 }
 
 .feature-desc {
-    color: #91A0B5;
+    color: #9CB8AC;
     font-size: .68rem;
     line-height: 1.5;
 }
@@ -487,7 +487,7 @@ h1, h2, h3, h4, p, label {
 }
 
 [data-testid="stChatInputContainer"]:focus-within {
-    border-color: #3B82F6 !important;
+    border-color: #10B981 !important;
     box-shadow: 0 0 0 3px rgba(59,130,246,.12) !important;
 }
 
@@ -513,7 +513,7 @@ h1, h2, h3, h4, p, label {
 
 [data-testid="stChatInputSubmitButton"] > button:hover,
 [data-testid="stChatInputContainer"] button:hover {
-    background: #3B82F6 !important;
+    background: #10B981 !important;
 }
 
 /* ── Quick actions (chips inside st.columns → stHorizontalBlock) ─────────── */
@@ -534,7 +534,7 @@ div[data-testid="stButton"] > button {
 
 [data-testid="stHorizontalBlock"] [data-testid="stButton"] > button:hover {
     background: #1B2D47 !important;
-    border-color: #3B82F6 !important;
+    border-color: #10B981 !important;
     color: #FFFFFF !important;
     transform: translateY(-2px);
 }
