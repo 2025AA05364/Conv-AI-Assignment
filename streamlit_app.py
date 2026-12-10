@@ -29,13 +29,13 @@ st.set_page_config(
 )
 
 # ── Design system ─────────────────────────────────────────────────────────────
-BG = "#080D18"
-SURFACE = "#101827"
-SURFACE_2 = "#151F30"
-BORDER = "#243248"
-TEXT = "#E8EEF7"
-MUTED = "#91A0B5"
-BLUE = "#3B82F6"
+BG = "#0B1412"
+SURFACE = "#14231E"
+SURFACE_2 = "#1C3028"
+BORDER = "#2D4A3E"
+TEXT = "#ECFDF5"
+MUTED = "#9CB8AC"
+BLUE = "#10B981"
 GREEN = "#22C55E"
 PURPLE = "#A78BFA"
 
