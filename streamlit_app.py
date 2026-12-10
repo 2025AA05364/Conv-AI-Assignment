@@ -1142,6 +1142,7 @@ with st.sidebar:
             conv_id = f"conv_{len(past_list)}"
             past_list.insert(0, {
                 "id": conv_id,
+                "member_id": member_id,
                 "timestamp": ts,
                 "preview": preview,
                 "messages": list(history),  # snapshot copy
