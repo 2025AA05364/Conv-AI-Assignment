@@ -1508,3 +1508,46 @@
 {"ts": 1796941478.545, "len": 3, "kind": "lifecycle", "session_id": "S-6e8b0d", "turn": 1, "step": "understand.input"}
 {"ts": 1796941478.545, "kind": "lifecycle", "session_id": "S-6e8b0d", "turn": 1, "step": "confirm.yes"}
 {"ts": 1796941478.546, "kind": "tool_call", "session_id": "S-6e8b0d", "turn": 1, "tool": "raise_maintenance_ticket", "args": {"location": "<redacted:7chars>", "description": "<redacted:34chars>", "confirm": true}, "ok": true, "result": "ok", "latency_ms": 0.1, "attempt": 1}
+{"ts": 1796941731.118, "len": 46, "kind": "lifecycle", "session_id": "S-63aca8", "turn": 1, "step": "understand.input"}
+{"ts": 1796941731.121, "kind": "llm_call", "session_id": "S-63aca8", "turn": 1, "model": "mock-rules-v1", "purpose": "nlu", "prompt_tokens": 102, "completion_tokens": 45, "total_tokens": 147, "latency_ms": 0.9, "temperature": 0.1, "ok": true}
+{"ts": 1796941731.122, "intent": "book_room", "missing": [], "kind": "lifecycle", "session_id": "S-63aca8", "turn": 1, "step": "understand.nlu"}
+{"ts": 1796941731.123, "system": 370, "tools": 180, "memory": 20, "instruction": 68, "state": 96, "history": 12, "total": 746, "budget": 3600, "kind": "lifecycle", "session_id": "S-63aca8", "turn": 1, "step": "budget"}
+{"ts": 1796941731.124, "kind": "llm_call", "session_id": "S-63aca8", "turn": 1, "model": "mock-rules-v1", "purpose": "react", "prompt_tokens": 758, "completion_tokens": 35, "total_tokens": 793, "latency_ms": 0.0, "temperature": 0.1, "ok": true}
+{"ts": 1796941731.125, "i": 1, "tool": "check_room_availability", "kind": "lifecycle", "session_id": "S-63aca8", "turn": 1, "step": "plan.think"}
+{"ts": 1796941731.126, "kind": "tool_call", "session_id": "S-63aca8", "turn": 1, "tool": "check_room_availability", "args": {"date": "2026-01-20", "start": "10:00", "end": "11:00"}, "ok": true, "result": "ok", "latency_ms": 0.9, "attempt": 1}
+{"ts": 1796941731.128, "system": 370, "tools": 180, "memory": 20, "instruction": 68, "state": 248, "history": 12, "total": 898, "budget": 3600, "kind": "lifecycle", "session_id": "S-63aca8", "turn": 1, "step": "budget"}
+{"ts": 1796941731.128, "kind": "llm_call", "session_id": "S-63aca8", "turn": 1, "model": "mock-rules-v1", "purpose": "react", "prompt_tokens": 910, "completion_tokens": 33, "total_tokens": 943, "latency_ms": 0.1, "temperature": 0.1, "ok": true}
+{"ts": 1796941731.129, "i": 2, "tool": "book_room", "kind": "lifecycle", "session_id": "S-63aca8", "turn": 1, "step": "plan.think"}
+{"ts": 1796941731.13, "kind": "tool_call", "session_id": "S-63aca8", "turn": 1, "tool": "book_room", "args": {"room": "Kestrel", "date": "2026-01-20", "start": "10:00", "end": "11:00", "confirm": false}, "ok": true, "result": "confirmation_required", "latency_ms": 0.2, "attempt": 1}
+{"ts": 1796941734.751, "kind": "lifecycle", "session_id": "S-894415", "turn": 0, "step": "restart.resume_pending"}
+{"ts": 1796941734.891, "kind": "lifecycle", "session_id": "S-62309b", "turn": 0, "step": "restart.resume_pending"}
+{"ts": 1796941743.215, "kind": "lifecycle", "session_id": "S-fcc32e", "turn": 0, "step": "restart.resume_pending"}
+{"ts": 1796941745.061, "kind": "lifecycle", "session_id": "S-083003", "turn": 0, "step": "restart.resume_pending"}
+{"ts": 1796941771.711, "len": 51, "kind": "lifecycle", "session_id": "S-083003", "turn": 1, "step": "understand.input"}
+{"ts": 1796941774.52, "len": 2, "kind": "lifecycle", "session_id": "S-083003", "turn": 2, "step": "understand.input"}
+{"ts": 1796941774.536, "kind": "lifecycle", "session_id": "S-083003", "turn": 2, "step": "confirm.deny"}
+{"ts": 1796941779.38, "len": 13, "kind": "lifecycle", "session_id": "S-083003", "turn": 3, "step": "understand.input"}
+{"ts": 1796941779.382, "kind": "llm_call", "session_id": "S-083003", "turn": 3, "model": "mock-rules-v1", "purpose": "nlu", "prompt_tokens": 94, "completion_tokens": 32, "total_tokens": 126, "latency_ms": 0.3, "temperature": 0.1, "ok": true}
+{"ts": 1796941779.383, "intent": "book_room", "missing": ["date", "start", "end"], "kind": "lifecycle", "session_id": "S-083003", "turn": 3, "step": "understand.nlu"}
+{"ts": 1796941779.384, "system": 370, "tools": 180, "memory": 20, "instruction": 68, "state": 57, "history": 46, "total": 741, "budget": 3600, "kind": "lifecycle", "session_id": "S-083003", "turn": 3, "step": "budget"}
+{"ts": 1796941779.385, "kind": "llm_call", "session_id": "S-083003", "turn": 3, "model": "mock-rules-v1", "purpose": "react", "prompt_tokens": 763, "completion_tokens": 19, "total_tokens": 782, "latency_ms": 0.1, "temperature": 0.1, "ok": true}
+{"ts": 1796941779.385, "i": 1, "tool": null, "kind": "lifecycle", "session_id": "S-083003", "turn": 3, "step": "plan.think"}
+{"ts": 1796941781.855, "len": 8, "kind": "lifecycle", "session_id": "S-083003", "turn": 4, "step": "understand.input"}
+{"ts": 1796941781.856, "kind": "llm_call", "session_id": "S-083003", "turn": 4, "model": "mock-rules-v1", "purpose": "nlu", "prompt_tokens": 93, "completion_tokens": 32, "total_tokens": 125, "latency_ms": 0.6, "temperature": 0.1, "ok": true}
+{"ts": 1796941781.856, "intent": "unknown", "missing": [], "kind": "lifecycle", "session_id": "S-083003", "turn": 4, "step": "understand.nlu"}
+{"ts": 1796941781.857, "system": 370, "tools": 180, "memory": 20, "instruction": 68, "state": 60, "history": 50, "total": 748, "budget": 3600, "kind": "lifecycle", "session_id": "S-083003", "turn": 4, "step": "budget"}
+{"ts": 1796941781.858, "kind": "llm_call", "session_id": "S-083003", "turn": 4, "model": "mock-rules-v1", "purpose": "react", "prompt_tokens": 774, "completion_tokens": 16, "total_tokens": 790, "latency_ms": 0.0, "temperature": 0.1, "ok": true}
+{"ts": 1796941781.858, "i": 1, "tool": null, "kind": "lifecycle", "session_id": "S-083003", "turn": 4, "step": "plan.think"}
+{"ts": 1796941788.441, "len": 6, "kind": "lifecycle", "session_id": "S-083003", "turn": 5, "step": "understand.input"}
+{"ts": 1796941788.442, "kind": "llm_call", "session_id": "S-083003", "turn": 5, "model": "mock-rules-v1", "purpose": "nlu", "prompt_tokens": 92, "completion_tokens": 35, "total_tokens": 127, "latency_ms": 0.2, "temperature": 0.1, "ok": true}
+{"ts": 1796941788.443, "intent": "unknown", "missing": [], "kind": "lifecycle", "session_id": "S-083003", "turn": 5, "step": "understand.nlu"}
+{"ts": 1796941788.444, "system": 370, "tools": 180, "memory": 20, "instruction": 68, "state": 72, "history": 46, "total": 756, "budget": 3600, "kind": "lifecycle", "session_id": "S-083003", "turn": 5, "step": "budget"}
+{"ts": 1796941788.444, "kind": "llm_call", "session_id": "S-083003", "turn": 5, "model": "mock-rules-v1", "purpose": "react", "prompt_tokens": 780, "completion_tokens": 35, "total_tokens": 815, "latency_ms": 0.0, "temperature": 0.1, "ok": true}
+{"ts": 1796941788.445, "i": 1, "tool": "check_room_availability", "kind": "lifecycle", "session_id": "S-083003", "turn": 5, "step": "plan.think"}
+{"ts": 1796941788.447, "kind": "tool_call", "session_id": "S-083003", "turn": 5, "tool": "check_room_availability", "args": {"date": "2026-12-12", "start": "01:00", "end": "02:00"}, "ok": true, "result": "ok", "latency_ms": 1.4, "attempt": 1}
+{"ts": 1796941788.449, "system": 370, "tools": 180, "memory": 20, "instruction": 68, "state": 224, "history": 46, "total": 908, "budget": 3600, "kind": "lifecycle", "session_id": "S-083003", "turn": 5, "step": "budget"}
+{"ts": 1796941788.45, "kind": "llm_call", "session_id": "S-083003", "turn": 5, "model": "mock-rules-v1", "purpose": "react", "prompt_tokens": 932, "completion_tokens": 33, "total_tokens": 965, "latency_ms": 0.1, "temperature": 0.1, "ok": true}
+{"ts": 1796941788.45, "i": 2, "tool": "book_room", "kind": "lifecycle", "session_id": "S-083003", "turn": 5, "step": "plan.think"}
+{"ts": 1796941788.451, "kind": "tool_call", "session_id": "S-083003", "turn": 5, "tool": "book_room", "args": {"room": "Kestrel", "date": "2026-12-12", "start": "01:00", "end": "02:00", "confirm": false}, "ok": true, "result": "confirmation_required", "latency_ms": 0.4, "attempt": 1}
+{"ts": 1796941791.681, "len": 2, "kind": "lifecycle", "session_id": "S-083003", "turn": 6, "step": "understand.input"}
+{"ts": 1796941791.696, "kind": "lifecycle", "session_id": "S-083003", "turn": 6, "step": "confirm.deny"}

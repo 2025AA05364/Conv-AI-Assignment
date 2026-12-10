@@ -990,7 +990,7 @@ with st.sidebar:
 
     session_date = st.date_input(
         "Session date",
-        value=date(2026, 1, 12),
+        value=date.today(),
         min_value=date(2025, 1, 1),
         max_value=date(2030, 12, 31),
         key="session_date",
@@ -1262,57 +1262,13 @@ backend_label = (
 
 # ── Header actions ────────────────────────────────────────────────────────────
 # Home returns the dashboard to its welcome state without changing saved data.
-# The settings button reopens Streamlit's collapsed sidebar configuration pane.
-import streamlit.components.v1 as components
-
-header_home_col, header_sidebar_col, header_spacer_col = st.columns([1, 1.5, 7.5])
-with header_home_col:
-    if st.button("⌂  Home", key="header_home_button", use_container_width=True):
-        for state_key in ("history", "_pending_input", "agent", "agent_key"):
-            st.session_state.pop(state_key, None)
-        st.rerun()
-with header_sidebar_col:
-    if st.button("⚙  Open settings", key="header_sidebar_button", use_container_width=True):
-        components.html(
-            """<!doctype html>
-            <html><body>
-            <script>
-            (() => {
-                // Streamlit renders the expand control outside this component iframe.
-                // Try the known test-id first, then accessible labels used by newer
-                // Streamlit releases. Retry briefly because the control can render
-                // just after the component.
-                const doc = window.parent.document;
-                const selectors = [
-                    '[data-testid="stSidebarCollapsedControl"] button',
-                    '[data-testid="stSidebarCollapsedControl"]',
-                    'button[aria-label="Open sidebar"]',
-                    'button[aria-label="Expand sidebar"]',
-                    '[data-testid="stHeader"] button[aria-label*="sidebar" i]'
-                ];
-                let attempts = 0;
-                const openSidebar = () => {
-                    const sidebar = doc.querySelector('[data-testid="stSidebar"]');
-                    const isExpanded = sidebar &&
-                        getComputedStyle(sidebar).display !== 'none' &&
-                        sidebar.getBoundingClientRect().width > 0;
-                    if (isExpanded) return;
-                    for (const selector of selectors) {
-                        const control = doc.querySelector(selector);
-                        if (control) {
-                            control.click();
-                            return;
-                        }
-                    }
-                    if (++attempts < 12) setTimeout(openSidebar, 100);
-                };
-                openSidebar();
-            })();
-            </script>
-            </body></html>""",
-            height=1,
-            scrolling=False,
-        )
+with st.container():
+    header_home_col, header_spacer_col = st.columns([1, 9])
+    with header_home_col:
+        if st.button("⌂  Home", key="header_home_button", use_container_width=True):
+            for state_key in ("history", "_pending_input", "agent", "agent_key"):
+                st.session_state.pop(state_key, None)
+            st.rerun()
 
 st.html(f"""
 <div class="top-header">
