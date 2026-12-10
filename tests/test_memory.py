@@ -22,6 +22,16 @@ def test_private_facts_not_leaked_across_members(conn):
     assert "office" in diya_keys                # shared fact visible to both
 
 
+def test_retrieval_ignores_query_punctuation_and_respects_member_scope(conn):
+    aarav = MemoryStore(conn, "ACC-100", "MEM-1")
+    diya = MemoryStore(conn, "ACC-100", "MEM-2")
+    aarav.save_fact("team", "Falcon Squad", scope="shared")
+    aarav.save_fact("name", "Aarav", scope="private")
+
+    assert {fact["key"] for fact in aarav.retrieve("team name?", limit=2)} == {"team", "name"}
+    assert [fact["key"] for fact in diya.retrieve("team name?", limit=2)] == ["team"]
+
+
 def test_changed_fact_replaces_old(conn):
     m = MemoryStore(conn, "ACC-100", "MEM-1")
     m.save_fact("preference", "ground-floor", scope="private")

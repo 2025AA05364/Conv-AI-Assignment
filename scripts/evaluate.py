@@ -26,6 +26,7 @@ from __future__ import annotations
 import sys
 import time
 from collections import Counter
+from contextlib import closing
 from pathlib import Path
 from uuid import uuid4
 
@@ -39,6 +40,7 @@ from servicemate.db.database import ensure_seeded, get_conn, reset_db, seed  # n
 from servicemate.llm import get_llm                             # noqa: E402
 from servicemate.logging_util import RunLogger                   # noqa: E402
 from servicemate.memory.short_term import make_short_term       # noqa: E402
+from servicemate.memory.store import MemoryStore                 # noqa: E402
 from servicemate.structured import ParseError, parse_json, recover_step, validate_nlu  # noqa: E402
 
 # -- A. NLU labelled set ----------------------------------------------------
@@ -270,53 +272,34 @@ LTM_QUERIES = [
 ]
 
 
-def _ltm_keyword_recency(facts: list[dict], query: str, limit: int) -> list[dict]:
-    q_terms = {w.lower() for w in query.split() if len(w) > 2}
-    scored = []
-    for f in facts:
-        text = f"{f['key']} {f['value']}".lower()
-        overlap = sum(1 for t in q_terms if t in text)
-        scored.append((overlap, f["updated_at"], f))
-    scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
-    result = [f for ov, _, f in scored if ov > 0][:limit]
-    return result or facts[:limit]
-
-
-def _ltm_recency_only(facts: list[dict], query: str, limit: int) -> list[dict]:
-    return sorted(facts, key=lambda f: f["updated_at"], reverse=True)[:limit]
-
-
 def eval_long_term_memory():
-    conn = get_conn(); reset_db(conn); seed(conn)
-    for key, value, ts in LTM_FACTS:
-        conn.execute(
+    results = {"keyword_recency": [], "recency_only": []}
+    with closing(get_conn()) as conn:
+        reset_db(conn)
+        seed(conn)
+        conn.executemany(
             "INSERT INTO memory_facts "
             "(account_id, member_id, scope, key, value, updated_at, source) "
-            "VALUES (?,?,?,?,?,?,?)",
-            ("ACC-100", "MEM-1", "private", key, value, ts, "test"),
+            "VALUES ('ACC-100', 'MEM-1', 'private', ?, ?, ?, 'test')",
+            LTM_FACTS,
         )
-    conn.commit()
-    facts = [dict(r) for r in conn.execute(
-        "SELECT * FROM memory_facts WHERE account_id='ACC-100' AND member_id='MEM-1'"
-    ).fetchall()]
-    conn.close()
-
-    strategies = {
-        "keyword_recency": _ltm_keyword_recency,
-        "recency_only":    _ltm_recency_only,
-    }
-    results: dict[str, list] = {s: [] for s in strategies}
-    for query, relevant_keys in LTM_QUERIES:
-        limit = len(relevant_keys)
-        for strat_name, fn in strategies.items():
-            retrieved = fn(facts, query, limit)
-            retrieved_keys = {f["key"] for f in retrieved}
-            hit = sum(1 for k in relevant_keys if k in retrieved_keys)
-            results[strat_name].append({
-                "query": query, "relevant": relevant_keys,
-                "retrieved": list(retrieved_keys),
-                "hit": hit, "total": len(relevant_keys),
-            })
+        conn.commit()
+        store = MemoryStore(conn, "ACC-100", "MEM-1")
+        recent_facts = sorted(store.visible_facts(), key=lambda fact: fact["updated_at"], reverse=True)
+        for query, relevant_keys in LTM_QUERIES:
+            limit = len(relevant_keys)
+            retrieved_by_strategy = {
+                "keyword_recency": store.retrieve(query, limit),
+                "recency_only": recent_facts[:limit],
+            }
+            for strategy, retrieved in retrieved_by_strategy.items():
+                retrieved_keys = [fact["key"] for fact in retrieved]
+                results[strategy].append({
+                    "query": query, "relevant": relevant_keys,
+                    "retrieved": retrieved_keys,
+                    "hit": len(set(relevant_keys).intersection(retrieved_keys)),
+                    "total": limit,
+                })
 
     summary = {}
     for strat_name, rows in results.items():

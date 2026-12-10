@@ -227,20 +227,20 @@ Both strategies replayed the same ten-message room booking conversation with a f
 
 **Methodology.** Six synthetic facts are inserted directly into the `memory_facts` table with controlled `updated_at` timestamps (oldest: 2026-01-01, newest: 2026-01-12). Five labelled queries are run against the same in-memory fact list using two retrieval strategies. For each query, the retrieval limit equals the number of relevant facts for that query (so a query with 2 relevant facts retrieves the top 2). Recall = relevant facts retrieved ÷ total relevant facts. Denominator = 2+2+1+1+3 = **9** (sum of relevant facts across all 5 queries).
 
-Both agents receive **identical inputs** (same fact list, same queries, same limit per query). The only difference is the ranking function. Code: `scripts/evaluate.py::eval_long_term_memory()`.
+Both strategies use the same facts visible to the member, the same queries and the same limit per query. Keyword+recency calls the application's `MemoryStore.retrieve()` method. The recency-only baseline sorts those visible facts by `updated_at`. See `scripts/evaluate.py::eval_long_term_memory()`.
 
 | Query | Relevant facts | Limit | Keyword+Recency hits | Recency-only hits |
 |---|---|---|---|---|
 | "floor preference?" | preference, floor_preference | 2 | **2/2** | 1/2 |
-| "team name?" | team, name | 2 | 1/2† | 0/2 |
+| "team name?" | team, name | 2 | **2/2** | 0/2 |
 | "video conferencing required?" | vc_requirement | 1 | **1/1** | **1/1** |
 | "morning schedule?" | schedule | 1 | **1/1** | 0/1 |
-| "floor and schedule?" | preference, floor_preference, schedule | 3 | **2/3** | 1/3 |
-| **Overall recall (hits ÷ 9)** | | | **78%** (7/9) | **33%** (3/9) |
+| "floor and schedule?" | preference, floor_preference, schedule | 3 | **3/3** | 1/3 |
+| **Overall recall (hits ÷ 9)** | | | **100%** (9/9) | **33%** (3/9) |
 
-†Query punctuation ("name?") prevents substring match against the "name" fact — a known limitation of simple keyword matching. A production system would strip punctuation before comparison.
+Stripping leading and trailing punctuation from query terms allows `name?` and `schedule?` to match stored keys. On these five queries, keyword+recency recall rose from 7/9 to 9/9.
 
-Keyword+recency strategy: keyword overlap ranked first, then `updated_at` as tiebreaker. When no keywords match (novel query), falls back to recency-only. This ensures the most relevant facts surface without discarding recent context.
+Keyword+recency ranks matches by keyword overlap, with `updated_at` as the tiebreaker. When no keywords match, it returns visible facts in scope and key order.
 
 ### 4d. Memory operations
 

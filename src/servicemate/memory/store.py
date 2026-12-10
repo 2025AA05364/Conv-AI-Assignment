@@ -21,6 +21,7 @@ re-opens the same DB.
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from string import punctuation
 
 from ..db.database import get_conn
 
@@ -100,7 +101,8 @@ class MemoryStore:
         intentionally simple and explainable; Task 4c tests an alternative
         (recency-only) against this."""
         facts = self.visible_facts()
-        q_terms = {w.lower() for w in query.split() if len(w) > 2}
+        words = (word.strip(punctuation).lower() for word in query.split())
+        q_terms = {word for word in words if len(word) > 2}
         scored = []
         for f in facts:
             text = f"{f['key']} {f['value']}".lower()
