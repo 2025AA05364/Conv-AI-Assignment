@@ -1551,3 +1551,18 @@
 {"ts": 1796941788.451, "kind": "tool_call", "session_id": "S-083003", "turn": 5, "tool": "book_room", "args": {"room": "Kestrel", "date": "2026-12-12", "start": "01:00", "end": "02:00", "confirm": false}, "ok": true, "result": "confirmation_required", "latency_ms": 0.4, "attempt": 1}
 {"ts": 1796941791.681, "len": 2, "kind": "lifecycle", "session_id": "S-083003", "turn": 6, "step": "understand.input"}
 {"ts": 1796941791.696, "kind": "lifecycle", "session_id": "S-083003", "turn": 6, "step": "confirm.deny"}
+{"ts": 1796942532.972, "len": 30, "kind": "lifecycle", "session_id": "S-e24191", "turn": 1, "step": "understand.input"}
+{"ts": 1796942532.976, "kind": "llm_call", "session_id": "S-e24191", "turn": 1, "model": "mock-rules-v1", "purpose": "nlu", "prompt_tokens": 98, "completion_tokens": 28, "total_tokens": 126, "latency_ms": 0.7, "temperature": 0.1, "ok": true}
+{"ts": 1796942532.976, "intent": "recall_memory", "missing": [], "kind": "lifecycle", "session_id": "S-e24191", "turn": 1, "step": "understand.nlu"}
+{"ts": 1796942532.977, "kind": "lifecycle", "session_id": "S-e24191", "turn": 1, "step": "memory.recall"}
+{"ts": 1796942550.702, "len": 18, "kind": "lifecycle", "session_id": "S-e24191", "turn": 2, "step": "understand.input"}
+{"ts": 1796942550.703, "kind": "llm_call", "session_id": "S-e24191", "turn": 2, "model": "mock-rules-v1", "purpose": "nlu", "prompt_tokens": 96, "completion_tokens": 27, "total_tokens": 123, "latency_ms": 0.7, "temperature": 0.1, "ok": true}
+{"ts": 1796942550.703, "intent": "unknown", "missing": [], "kind": "lifecycle", "session_id": "S-e24191", "turn": 2, "step": "understand.nlu"}
+{"ts": 1796942550.705, "system": 370, "tools": 180, "memory": 20, "instruction": 68, "state": 53, "history": 50, "total": 741, "budget": 3600, "kind": "lifecycle", "session_id": "S-e24191", "turn": 2, "step": "budget"}
+{"ts": 1796942550.706, "kind": "llm_call", "session_id": "S-e24191", "turn": 2, "model": "mock-rules-v1", "purpose": "react", "prompt_tokens": 758, "completion_tokens": 37, "total_tokens": 795, "latency_ms": 0.0, "temperature": 0.1, "ok": true}
+{"ts": 1796942550.707, "i": 1, "tool": null, "kind": "lifecycle", "session_id": "S-e24191", "turn": 2, "step": "plan.think"}
+{"ts": 1796942596.22, "len": 19, "kind": "lifecycle", "session_id": "S-9f50ba", "turn": 1, "step": "understand.input"}
+{"ts": 1796942597.012, "kind": "llm_call", "session_id": "S-9f50ba", "turn": 1, "model": "gemini-3.5-flash-lite", "purpose": "nlu", "prompt_tokens": 118, "completion_tokens": 56, "total_tokens": 174, "latency_ms": 791.1, "temperature": 0.1, "ok": true}
+{"ts": 1796942597.012, "intent": "save_preference", "missing": [], "kind": "lifecycle", "session_id": "S-9f50ba", "turn": 1, "step": "understand.nlu"}
+{"ts": 1796942600.085, "len": 3, "kind": "lifecycle", "session_id": "S-9f50ba", "turn": 2, "step": "understand.input"}
+{"ts": 1796942600.085, "kind": "lifecycle", "session_id": "S-9f50ba", "turn": 2, "step": "confirm.yes"}

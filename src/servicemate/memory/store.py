@@ -77,6 +77,21 @@ class MemoryStore:
         self.conn.commit()
         return cur.rowcount
 
+    def forget_fact(self, fact_id: int) -> bool:
+        """Delete one visible fact without crossing the member privacy boundary.
+
+        Private facts can only be deleted by their owner. Shared facts can be
+        deleted by an account member because they are account-wide information.
+        """
+        cur = self.conn.execute(
+            """DELETE FROM memory_facts
+               WHERE id=? AND account_id=?
+                 AND (member_id=? OR (scope='shared' AND member_id IS NULL))""",
+            (int(fact_id), self.account_id, self.member_id),
+        )
+        self.conn.commit()
+        return cur.rowcount == 1
+
     def record_event(self, kind: str, summary: str, date: str) -> None:
         self.conn.execute(
             "INSERT INTO memory_events (account_id, member_id, date, kind, summary) VALUES (?,?,?,?,?)",

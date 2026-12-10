@@ -807,7 +807,7 @@ def _get_or_create_agent(member_id: str, session_date: str, backend: str):
 
 def _memory_snapshot(conn, account_id: str, member_id: str) -> list[dict]:
     rows = conn.execute(
-        """SELECT key, value, scope, member_id
+        """SELECT id, key, value, scope, member_id, updated_at
            FROM memory_facts
            WHERE account_id=? AND (scope='shared' OR member_id=?)
            ORDER BY updated_at DESC""",
@@ -1551,16 +1551,59 @@ with panel_col:
     </div>
     """)
 
-    # Memory
-    st.html(f"""
-    <div class="panel-card">
-        <div class="panel-title">
-            <span class="panel-title-icon">🧠</span>
-            Memory Facts
-        </div>
-        {_render_facts(facts)}
-    </div>
-    """)
+    # Memory management: display only this member's private facts + account
+    # shared facts, and require an explicit confirmation before deleting one.
+    st.markdown("#### 🧠 Memory Management")
+    st.caption("Your private memories are visible only to you. Shared memories are visible to both account members.")
+
+    if not facts:
+        st.info("No saved memories yet. ServiceMate can remember a preference after you give consent in chat.")
+    else:
+        private_facts = [fact for fact in facts if fact["scope"] == "private"]
+        shared_facts = [fact for fact in facts if fact["scope"] == "shared"]
+        st.caption(f"{len(private_facts)} private · {len(shared_facts)} shared")
+
+        for scope_label, scoped_facts in (("🔒 Private to you", private_facts), ("👥 Shared account memories", shared_facts)):
+            if not scoped_facts:
+                continue
+            with st.expander(f"{scope_label} ({len(scoped_facts)})", expanded=True):
+                for fact in scoped_facts:
+                    fact_id = int(fact["id"])
+                    left, right = st.columns([4, 1])
+                    with left:
+                        st.markdown(f"**{safe(fact['key'])}**")
+                        st.write(safe(fact["value"]))
+                        st.caption(f"Updated: {safe(fact.get('updated_at', ''))}")
+                    with right:
+                        if st.button("Forget", key=f"forget_memory_{fact_id}", use_container_width=True):
+                            st.session_state["pending_memory_delete"] = fact_id
+                            st.rerun()
+                    st.divider()
+
+    pending_fact_id = st.session_state.get("pending_memory_delete")
+    if pending_fact_id is not None:
+        pending_fact = next((f for f in facts if int(f["id"]) == int(pending_fact_id)), None)
+        if pending_fact is None:
+            st.session_state.pop("pending_memory_delete", None)
+        else:
+            is_shared = pending_fact["scope"] == "shared"
+            impact = "This memory is shared with the other account member and will disappear for both members." if is_shared else "Only your private copy will be deleted. Other members' private memories are unaffected."
+            st.warning(f"Forget **{safe(pending_fact['key'])}: {safe(pending_fact['value'])}**? {impact}")
+            confirm_col, cancel_col = st.columns(2)
+            with confirm_col:
+                if st.button("Confirm forget", key="confirm_memory_delete", type="primary", use_container_width=True):
+                    from servicemate.memory.store import MemoryStore
+                    deleted = MemoryStore(conn, "ACC-100", member_id).forget_fact(int(pending_fact_id))
+                    st.session_state.pop("pending_memory_delete", None)
+                    if deleted:
+                        st.toast("Memory forgotten.")
+                    else:
+                        st.error("This memory is no longer available to your account.")
+                    st.rerun()
+            with cancel_col:
+                if st.button("Keep memory", key="cancel_memory_delete", use_container_width=True):
+                    st.session_state.pop("pending_memory_delete", None)
+                    st.rerun()
 
     # Model analytics
     if model_stats:

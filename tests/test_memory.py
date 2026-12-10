@@ -196,3 +196,31 @@ def test_forget_our_shared_fact_preserves_members_private_facts(conn):
                    for f in aarav.visible_facts())
     assert any(f["value"] == "quiet corner near window" for f in aarav.visible_facts())
     assert any(f["value"] == "near the pantry" for f in diya.visible_facts())
+
+
+def test_forget_fact_deletes_only_requesting_members_private_fact(conn):
+    aarav = MemoryStore(conn, "ACC-100", "MEM-1")
+    diya = MemoryStore(conn, "ACC-100", "MEM-2")
+    aarav.save_fact("preference", "ground-floor rooms", scope="private")
+    diya.save_fact("preference", "window-side rooms", scope="private")
+    aarav_id = conn.execute(
+        "SELECT id FROM memory_facts WHERE member_id='MEM-1' AND key='preference'"
+    ).fetchone()["id"]
+
+    assert diya.forget_fact(aarav_id) is False
+    assert aarav.forget_fact(aarav_id) is True
+    assert any(f["value"] == "window-side rooms" for f in diya.visible_facts())
+    assert not any(f["value"] == "ground-floor rooms" for f in aarav.visible_facts())
+
+
+def test_forget_fact_shared_memory_is_explicitly_account_wide(conn):
+    aarav = MemoryStore(conn, "ACC-100", "MEM-1")
+    diya = MemoryStore(conn, "ACC-100", "MEM-2")
+    aarav.save_fact("office", "Prestige Tech Park", scope="shared")
+    shared_id = conn.execute(
+        "SELECT id FROM memory_facts WHERE scope='shared' AND key='office'"
+    ).fetchone()["id"]
+
+    assert diya.forget_fact(shared_id) is True
+    assert not any(f["key"] == "office" for f in aarav.visible_facts())
+    assert not any(f["key"] == "office" for f in diya.visible_facts())
