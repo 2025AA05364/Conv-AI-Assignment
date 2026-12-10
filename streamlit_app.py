@@ -45,13 +45,13 @@ st.markdown("""
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root {
-    --bg: #080D18;
-    --surface: #101827;
-    --surface-2: #151F30;
-    --border: #243248;
-    --text: #E8EEF7;
-    --muted: #91A0B5;
-    --blue: #3B82F6;
+    --bg: #0B1412;
+    --surface: #14231E;
+    --surface-2: #1C3028;
+    --border: #2D4A3E;
+    --text: #ECFDF5;
+    --muted: #9CB8AC;
+    --blue: #10B981;
     --green: #22C55E;
 }
 
@@ -440,7 +440,7 @@ h1, h2, h3, h4, p, label {
 }
 
 [data-testid="stChatMessageContent"] a {
-    color: #60A5FA !important;
+    color: #34D399 !important;
 }
 
 [data-testid="stChatMessageContent"]:has(.role-user) code {
@@ -474,7 +474,7 @@ h1, h2, h3, h4, p, label {
 
 [data-testid="chatAvatarIcon-user"] {
     background: #2563EB !important;
-    border: 1px solid #60A5FA !important;
+    border: 1px solid #34D399 !important;
     border-radius: 50% !important;
 }
 
@@ -493,7 +493,7 @@ h1, h2, h3, h4, p, label {
 
 [data-testid="stChatInputContainer"] textarea,
 [data-testid="stChatInputContainer"] input {
-    caret-color: #60A5FA !important;
+    caret-color: #34D399 !important;
     font-size: .88rem !important;
     font-family: 'Inter', sans-serif !important;
 }
@@ -690,7 +690,7 @@ div[data-testid="stButton"] > button {
     line-height: 1.8;
 }
 
-.metric-blue { color: #60A5FA; }
+.metric-blue { color: #34D399; }
 .metric-purple { color: #C4B5FD; }
 
 .small-note {
@@ -1464,7 +1464,7 @@ with panel_col:
                 <span class="panel-title-icon">⚡</span>
                 Model Analytics
                 <span style="margin-left:auto;font-size:.72rem;
-                             color:#60A5FA;font-weight:600;">
+                             color:#34D399;font-weight:600;">
                     {total_calls} calls
                 </span>
             </div>
