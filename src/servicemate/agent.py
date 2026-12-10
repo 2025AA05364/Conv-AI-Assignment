@@ -381,19 +381,47 @@ class Agent:
         return f'You said: "{value}". Shall I save this {"for the whole account" if shared else "for you"}? (yes/no)'
 
     def _do_forget(self, user_text: str) -> str:
+        """Forget only facts the current member is entitled to remove.
+
+        In a V03 shared account, "my preference" means the requester's private
+        preference; it must not erase an account-wide fact with the same key.
+        Shared facts are targeted only when the user explicitly says "our",
+        "shared", "team", or "account". An unqualified request defaults to
+        the requester's private memory as the safer interpretation.
+        """
         s = self.state
-        term = re.sub(r"^.*\bforget\b\s*", "", user_text, flags=re.I).strip(" .?")
-        term = re.sub(r"^(my|that|about)\s+", "", term, flags=re.I).strip()
+        raw_term = re.sub(r"^.*\bforget\b\s*", "", user_text, flags=re.I).strip(" .?")
+        shared_request = bool(re.search(r"\b(our|shared|team|account)\b", raw_term, re.I))
+        explicit_private = bool(re.search(r"\b(my|mine|personal)\b", raw_term, re.I))
+        term = re.sub(r"^(my|mine|our|shared|team|account|that|about|personal)\s+", "", raw_term,
+                      flags=re.I).strip()
         facts = self.mem.visible_facts()
+        # A value-specific request can safely target the scope of that value.
+        # A key-only request such as "forget preference" is ambiguous when the
+        # same key exists in both scopes, so it defaults to private memory.
+        value_matches = [f for f in facts if term and term.lower() in f["value"].lower()]
+        key_matches = [f for f in facts if term and term.lower() in f["key"].lower()]
+        if shared_request:
+            target_scope = "shared"
+        elif explicit_private:
+            target_scope = "private"
+        elif len(value_matches) == 1 and not key_matches:
+            target_scope = value_matches[0]["scope"]
+        else:
+            target_scope = "private"
         removed = 0
-        for f in facts:
-            if term and (term.lower() in f["key"].lower() or term.lower() in f["value"].lower()):
-                removed += self.mem.forget(f["key"], scope=f["scope"])
+        for fact in facts:
+            matches = term and (
+                term.lower() in fact["key"].lower()
+                or term.lower() in fact["value"].lower()
+            )
+            if matches and fact["scope"] == target_scope:
+                removed += self.mem.forget(fact["key"], scope=target_scope)
         self.log.lifecycle(session_id=s.session_id, turn=s.turn, step="memory.forget",
-                           detail={"removed": removed})
+                           detail={"removed": removed, "scope": target_scope})
         if removed:
-            return f"Done — I've forgotten that. ({removed} item(s) removed everywhere.)"
-        return "I didn't find anything matching that to forget."
+            return f"Done — I've forgotten that. ({removed} item(s) removed from {target_scope} memory.)"
+        return "I didn't find anything matching that in your " + target_scope + " memory."
 
     def _virtual_tool(self, step: Step, user_text: str) -> str:
         if step.tool == "__recall__":

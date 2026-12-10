@@ -155,3 +155,44 @@ def test_member_cannot_forget_another_members_private_fact_with_same_key(conn):
 
     # Aarav's preference must remain untouched.
     assert aarav_private == ["ground-floor rooms"]
+
+
+def test_forget_my_preference_does_not_delete_shared_fact_with_same_key(conn):
+    """A member's personal forget request must not erase account-wide data."""
+    from servicemate.app import start_session
+
+    aarav = MemoryStore(conn, "ACC-100", "MEM-1")
+    diya = MemoryStore(conn, "ACC-100", "MEM-2")
+    aarav.save_fact("preference", "ground-floor rooms", scope="private")
+    aarav.save_fact("preference", "quiet rooms for the team", scope="shared")
+
+    agent = start_session(member_id="MEM-1", backend="mock", conn=conn)
+    reply = agent._do_forget("forget my preference")
+
+    assert "1 item(s)" in reply
+    aarav_values = {(f["scope"], f["value"]) for f in aarav.visible_facts()
+                    if f["key"] == "preference"}
+    diya_values = {(f["scope"], f["value"]) for f in diya.visible_facts()
+                   if f["key"] == "preference"}
+    assert aarav_values == {("shared", "quiet rooms for the team")}
+    assert diya_values == {("shared", "quiet rooms for the team")}
+
+
+def test_forget_our_shared_fact_preserves_members_private_facts(conn):
+    """An explicit shared forget removes the shared copy, not private copies."""
+    from servicemate.app import start_session
+
+    aarav = MemoryStore(conn, "ACC-100", "MEM-1")
+    diya = MemoryStore(conn, "ACC-100", "MEM-2")
+    aarav.save_fact("office", "Prestige Tech Park", scope="shared")
+    aarav.save_fact("office", "quiet corner near window", scope="private")
+    diya.save_fact("office", "near the pantry", scope="private")
+
+    agent = start_session(member_id="MEM-1", backend="mock", conn=conn)
+    reply = agent._do_forget("forget our office")
+
+    assert "1 item(s)" in reply
+    assert not any(f["scope"] == "shared" and f["key"] == "office"
+                   for f in aarav.visible_facts())
+    assert any(f["value"] == "quiet corner near window" for f in aarav.visible_facts())
+    assert any(f["value"] == "near the pantry" for f in diya.visible_facts())
