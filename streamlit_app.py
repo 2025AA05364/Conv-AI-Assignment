@@ -967,6 +967,22 @@ with st.sidebar:
         key="member_select",
     )
 
+    # Prevent cross-member conversation exposure
+    previous_member = st.session_state.get(
+        "active_history_member"
+    )
+
+    if previous_member != member_id:
+        for key in (
+            "agent",
+            "agent_key",
+            "history",
+            "_pending_input",
+        ):
+            st.session_state.pop(key, None)
+
+        st.session_state["active_history_member"] = member_id
+
     session_date = st.date_input(
         "Session date",
         value=date(2026, 1, 12),
@@ -1152,7 +1168,13 @@ with st.sidebar:
         st.rerun()
 
     # Past conversations — use on_click so history is set before rerender
-    past = st.session_state.get("past_conversations", [])
+    past = [
+        conversation
+        for conversation in st.session_state.get(
+            "past_conversations", []
+        )
+        if conversation.get("member_id") == member_id
+    ]
     if past:
         st.markdown(
             "<div style='font-size:.72rem;color:#8192AA;"
@@ -1162,9 +1184,26 @@ with st.sidebar:
         )
 
         def _load_past(conv_id: str) -> None:
-            for c in st.session_state.get("past_conversations", []):
-                if c["id"] == conv_id:
-                    st.session_state["history"] = list(c["messages"])
+            selected_member = st.session_state.get(
+                "member_select"
+            )
+
+            if selected_member != st.session_state.get(
+                "active_history_member"
+            ):
+                return
+
+            for c in st.session_state.get(
+                "past_conversations", []
+            ):
+                if (
+                    c["id"] == conv_id
+                    and c.get("member_id") == selected_member
+                ):
+                    st.session_state["history"] = list(
+                        c["messages"]
+                    )
+                    st.session_state.pop("_pending_input", None)
                     break
 
         for conv in past:
