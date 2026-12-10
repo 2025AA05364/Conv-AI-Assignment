@@ -22,8 +22,8 @@ os.environ.setdefault("SERVICEMATE_LLM", "mock")
 import streamlit as st
 
 st.set_page_config(
-    page_title="ServiceMate | Office Assistant",
-    page_icon="🏢",
+    page_title="ServiceMate | Smart Workplace",
+    page_icon="💼",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -96,7 +96,7 @@ h1, h2, h3, h4, p, label {
 
 /* ── Sidebar ─────────────────────────────────────────────────────────────── */
 [data-testid="stSidebar"] {
-    background: #0B1220 !important;
+    background: #101D18 !important;
     border-right: 1px solid var(--border);
 }
 
@@ -120,7 +120,7 @@ h1, h2, h3, h4, p, label {
 }
 
 [data-testid="stSidebar"] .stButton button {
-    background: #131E30 !important;
+    background: #182A23 !important;
     color: #DCE7F5 !important;
     border: 1px solid var(--border) !important;
     border-radius: 9px !important;
@@ -130,14 +130,14 @@ h1, h2, h3, h4, p, label {
 
 [data-testid="stSidebar"] .stButton button:hover {
     border-color: var(--blue) !important;
-    background: #1B2B44 !important;
+    background: #20382D !important;
     color: white !important;
 }
 
 [data-testid="stSidebar"] input,
 [data-testid="stSidebar"] textarea,
 [data-testid="stSidebar"] [data-baseweb="select"] > div {
-    background: #111C2D !important;
+    background: #14231E !important;
     border-color: var(--border) !important;
     color: var(--text) !important;
     border-radius: 9px !important;
@@ -155,7 +155,7 @@ h1, h2, h3, h4, p, label {
     gap: 18px;
     padding: 17px 22px;
     margin-bottom: 24px;
-    background: linear-gradient(115deg, #111E31, #14231E);
+    background: linear-gradient(115deg, #142820, #14231E);
     border: 1px solid var(--border);
     border-radius: 15px;
     box-shadow: 0 8px 28px rgba(0,0,0,.18);
@@ -171,7 +171,7 @@ h1, h2, h3, h4, p, label {
     width: 45px;
     height: 45px;
     border-radius: 12px;
-    background: linear-gradient(145deg, #2563EB, #1D4ED8);
+    background: linear-gradient(145deg, #059669, #047857);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -201,9 +201,9 @@ h1, h2, h3, h4, p, label {
 
 .meta-pill {
     padding: 7px 11px;
-    border: 1px solid #293A52;
+    border: 1px solid #2D4A3E;
     border-radius: 8px;
-    background: #0C1626;
+    background: #101D18;
     color: #B8C6D8;
     font-size: .72rem;
     white-space: nowrap;
@@ -236,7 +236,7 @@ h1, h2, h3, h4, p, label {
 
 /* ── Dashboard cards ─────────────────────────────────────────────────────── */
 .panel-card {
-    background: linear-gradient(145deg, #111C2C, #0F1928);
+    background: linear-gradient(145deg, #14231E, #101D18);
     border: 1px solid var(--border);
     border-radius: 13px;
     padding: 16px;
@@ -252,7 +252,7 @@ h1, h2, h3, h4, p, label {
     font-weight: 700;
     color: #E5EDF8;
     padding-bottom: 12px;
-    border-bottom: 1px solid #223149;
+    border-bottom: 1px solid #2D4A3E;
     margin-bottom: 9px;
 }
 
@@ -262,7 +262,7 @@ h1, h2, h3, h4, p, label {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #1B2C46;
+    background: #20382D;
     border-radius: 8px;
     font-size: 14px;
 }
@@ -272,7 +272,7 @@ h1, h2, h3, h4, p, label {
     padding: 15px;
     border: 1px solid var(--border);
     border-radius: 12px;
-    background: linear-gradient(145deg, #131F32, #14231E);
+    background: linear-gradient(145deg, #182A23, #14231E);
     min-height: 104px;
 }
 
@@ -301,8 +301,8 @@ h1, h2, h3, h4, p, label {
     overflow: hidden;
     background:
         radial-gradient(ellipse at top right, rgba(37,99,235,.17), transparent 48%),
-        linear-gradient(145deg, #121F33, #0E1727);
-    border: 1px solid #2A3C57;
+        linear-gradient(145deg, #182A23, #101D18);
+    border: 1px solid #2D4A3E;
     border-radius: 17px;
     padding: 32px 28px;
     margin-bottom: 18px;
@@ -316,7 +316,7 @@ h1, h2, h3, h4, p, label {
     align-items: center;
     justify-content: center;
     border-radius: 17px;
-    background: linear-gradient(145deg, #2563EB, #1D4ED8);
+    background: linear-gradient(145deg, #059669, #047857);
     font-size: 30px;
     box-shadow: 0 7px 25px rgba(37,99,235,.25);
     margin-bottom: 16px;
@@ -347,7 +347,7 @@ h1, h2, h3, h4, p, label {
 
 .feature-card {
     background: rgba(16,29,47,.85);
-    border: 1px solid #293B55;
+    border: 1px solid #2D4A3E;
     border-radius: 11px;
     padding: 13px;
 }
@@ -384,8 +384,8 @@ h1, h2, h3, h4, p, label {
 
 /* Bot message bubble (default) */
 [data-testid="stChatMessageContent"] {
-    background: #141F30 !important;
-    border: 1px solid #293A51 !important;
+    background: #182A23 !important;
+    border: 1px solid #2D4A3E !important;
     border-radius: 14px !important;
     border-bottom-left-radius: 4px !important;
     padding: 13px 16px !important;
@@ -414,7 +414,7 @@ h1, h2, h3, h4, p, label {
 
 [data-testid="stChatMessageContent"] code {
     background: rgba(255,255,255,.08) !important;
-    color: #93C5FD !important;
+    color: #6EE7B7 !important;
     border-radius: 4px !important;
     padding: 1px 5px !important;
     font-size: .84em !important;
@@ -422,7 +422,7 @@ h1, h2, h3, h4, p, label {
 
 [data-testid="stChatMessageContent"] pre {
     background: rgba(0,0,0,.35) !important;
-    border: 1px solid #293A51 !important;
+    border: 1px solid #2D4A3E !important;
     border-radius: 8px !important;
     padding: 10px 14px !important;
     overflow-x: auto !important;
@@ -430,7 +430,7 @@ h1, h2, h3, h4, p, label {
 
 [data-testid="stChatMessageContent"] pre code {
     background: transparent !important;
-    color: #BAE6FD !important;
+    color: #A7F3D0 !important;
     padding: 0 !important;
 }
 
@@ -450,8 +450,8 @@ h1, h2, h3, h4, p, label {
 
 /* User message bubble (detected via hidden .role-user marker) */
 [data-testid="stChatMessageContent"]:has(.role-user) {
-    background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%) !important;
-    border-color: #3678EF !important;
+    background: linear-gradient(135deg, #047857 0%, #059669 100%) !important;
+    border-color: #10B981 !important;
     border-bottom-left-radius: 14px !important;
     border-bottom-right-radius: 4px !important;
     color: #fff !important;
@@ -467,20 +467,20 @@ h1, h2, h3, h4, p, label {
 .role-user { display: none !important; }
 
 [data-testid="chatAvatarIcon-assistant"] {
-    background: #172C49 !important;
-    border: 1px solid #356CB4 !important;
+    background: #16382B !important;
+    border: 1px solid #059669 !important;
     border-radius: 50% !important;
 }
 
 [data-testid="chatAvatarIcon-user"] {
-    background: #2563EB !important;
+    background: #059669 !important;
     border: 1px solid #34D399 !important;
     border-radius: 50% !important;
 }
 
 /* ── Chat input ─────────────────────────────────────────────────────────── */
 [data-testid="stChatInputContainer"] {
-    border: 1px solid #30435D !important;
+    border: 1px solid #2D4A3E !important;
     border-radius: 14px !important;
     padding: 5px 8px !important;
     box-shadow: 0 2px 8px rgba(0,0,0,.2);
@@ -1224,7 +1224,7 @@ st.html(f"""
         <div>
             <div class="brand-title">ServiceMate</div>
             <div class="brand-subtitle">
-                Your intelligent office facilities assistant
+                AI-Powered Workplace Management Assistant
             </div>
         </div>
     </div>
@@ -1243,9 +1243,33 @@ facts = _memory_snapshot(conn, "ACC-100", member_id)
 model_stats = _get_model_stats()
 total_calls = sum(data["calls"] for data in model_stats.values())
 
+# ── Dashboard summary ────────────────────────
+active_bookings = sum(
+    b["status"] == "booked" for b in bookings
+)
+
+shared_count = sum(
+    f["scope"] == "shared" for f in facts
+)
+
+private_count = sum(
+    f["scope"] == "private" for f in facts
+)
+
+st.markdown("#### Workplace Overview")
+
+m1, m2, m3, m4 = st.columns(4)
+
+m1.metric("Recent Active Bookings", active_bookings)
+m2.metric("Shared Memories", shared_count)
+m3.metric("Private Memories", private_count)
+m4.metric("Logged LLM Calls", total_calls)
+
+st.divider()
+
 
 # ── Main two-column layout ────────────────────────────────────────────────────
-chat_col, panel_col = st.columns([2.15, 1], gap="large")
+chat_col, panel_col = st.columns([2.5, 1], gap="medium")
 
 
 # ── Chat section ──────────────────────────────────────────────────────────────
@@ -1256,7 +1280,7 @@ with chat_col:
         <div>
             <div class="section-title">💬 Assistant Conversation</div>
             <div class="section-subtitle">
-                Ask questions or manage your office facilities
+                Book rooms, manage facilities and personalise your experience
             </div>
         </div>
     </div>
@@ -1270,12 +1294,13 @@ with chat_col:
         <div class="welcome-card">
             <div class="welcome-icon">🏢</div>
             <div class="welcome-title">
-                Welcome back, {safe(member_name)}!
+                Hello, {safe(member_name)}!
             </div>
             <div class="welcome-desc">
-                Your office facilities assistant is ready.
-                Book meeting rooms, report maintenance issues,
-                and manage your preferences from one place.
+                Welcome to your smart workplace assistant.
+                Manage meeting rooms, maintenance requests
+                and personalised preferences through one
+                intelligent conversational platform.
             </div>
             <div class="welcome-features">
                 <div class="feature-card">
@@ -1297,6 +1322,13 @@ with chat_col:
                     <div class="feature-name">Smart Memory</div>
                     <div class="feature-desc">
                         Remember preferences across sessions.
+                    </div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🔒</div>
+                    <div class="feature-name">Privacy Controls</div>
+                    <div class="feature-desc">
+                        Manage shared and private memory.
                     </div>
                 </div>
             </div>
@@ -1413,13 +1445,54 @@ with chat_col:
 with panel_col:
 
     # Bookings
+    # Bookings
+    st.markdown("#### 📅 My Bookings")
+
+    booked_count = sum(
+        b["status"] == "booked" for b in bookings
+    )
+
+    cancelled_count = sum(
+        b["status"] == "cancelled" for b in bookings
+    )
+
+    b1, b2 = st.columns(2)
+
+    b1.metric("Booked", booked_count)
+    b2.metric("Cancelled", cancelled_count)
+
+    booking_filter = st.selectbox(
+        "Booking status",
+        ["All", "Booked", "Cancelled"],
+        key="booking_status_filter"
+    )
+
+    booking_search = st.text_input(
+        "Search bookings",
+        placeholder="Room or booking ID",
+        key="booking_search"
+    )
+
+    filtered_bookings = [
+        b for b in bookings
+        if (
+            booking_filter == "All"
+            or b["status"].lower() == booking_filter.lower()
+        )
+        and (
+            booking_search.lower() in str(b["room_id"]).lower()
+            or booking_search.lower() in str(b["booking_id"]).lower()
+        )
+    ]
+
+    st.caption(
+        f"Showing {len(filtered_bookings)} "
+        f"of {len(bookings)} recent bookings"
+    )
+
     st.html(f"""
     <div class="panel-card">
-        <div class="panel-title">
-            <span class="panel-title-icon">📅</span>
-            My Bookings
-        </div>
-        {_render_bookings(bookings)}
+        {_render_bookings(filtered_bookings)}
     </div>
     """)
 
