@@ -109,3 +109,39 @@ def test_short_term_summary_stays_bounded():
     assert "Message 0:" not in summary["content"]
     assert [message["content"] for message in recent] == messages[-4:]
     assert stm.forgotten_count() == 26
+
+
+def test_member_cannot_forget_another_members_private_fact_with_same_key(conn):
+    """V03 regression: forgetting a private key affects only the requester."""
+
+    aarav = MemoryStore(conn, "ACC-100", "MEM-1")
+    diya = MemoryStore(conn, "ACC-100", "MEM-2")
+
+    # Same key, different private values.
+    aarav.save_fact(
+        "preference", "ground-floor rooms", scope="private"
+    )
+    diya.save_fact(
+        "preference", "window-side rooms", scope="private"
+    )
+
+    # Diya asks to forget her own preference.
+    deleted = diya.forget("preference", scope="private")
+
+    assert deleted == 1
+
+    diya_private = [
+        f["value"] for f in diya.visible_facts()
+        if f["key"] == "preference" and f["scope"] == "private"
+    ]
+
+    aarav_private = [
+        f["value"] for f in aarav.visible_facts()
+        if f["key"] == "preference" and f["scope"] == "private"
+    ]
+
+    # Diya's preference should be deleted.
+    assert diya_private == []
+
+    # Aarav's preference must remain untouched.
+    assert aarav_private == ["ground-floor rooms"]
