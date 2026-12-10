@@ -988,11 +988,13 @@ with st.sidebar:
 
         st.session_state["active_history_member"] = member_id
 
+    # Default to today's system date, while allowing users to select
+    # earlier dates for historical-session testing.
+    # Start at today's system date and prevent selecting any earlier date.
     session_date = st.date_input(
         "Session date",
         value=date.today(),
-        min_value=date(2025, 1, 1),
-        max_value=date(2030, 12, 31),
+        min_value=date.today(),
         key="session_date",
     ).strftime("%Y-%m-%d")
 
