@@ -125,7 +125,8 @@ class MemoryStore:
             recency = f["updated_at"]
             scored.append((overlap, recency, f))
         scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
-        return [f for ov, _, f in scored if ov > 0][:limit] or facts[:limit]
+        matches = [fact for overlap, _, fact in scored if overlap > 0]
+        return (matches or [fact for _, _, fact in scored])[:limit]
 
     def recent_events(self, limit: int = 5) -> list[dict]:
         rows = self.conn.execute(

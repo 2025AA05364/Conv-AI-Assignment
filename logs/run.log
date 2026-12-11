@@ -1566,3 +1566,7 @@
 {"ts": 1796942597.012, "intent": "save_preference", "missing": [], "kind": "lifecycle", "session_id": "S-9f50ba", "turn": 1, "step": "understand.nlu"}
 {"ts": 1796942600.085, "len": 3, "kind": "lifecycle", "session_id": "S-9f50ba", "turn": 2, "step": "understand.input"}
 {"ts": 1796942600.085, "kind": "lifecycle", "session_id": "S-9f50ba", "turn": 2, "step": "confirm.yes"}
+{"ts": 1796949865.863, "len": 30, "kind": "lifecycle", "session_id": "S-1e0184", "turn": 1, "step": "understand.input"}
+{"ts": 1796949865.87, "kind": "llm_call", "session_id": "S-1e0184", "turn": 1, "model": "mock-rules-v1", "purpose": "nlu", "prompt_tokens": 98, "completion_tokens": 28, "total_tokens": 126, "latency_ms": 1.5, "temperature": 0.1, "ok": true}
+{"ts": 1796949865.871, "intent": "recall_memory", "missing": [], "kind": "lifecycle", "session_id": "S-1e0184", "turn": 1, "step": "understand.nlu"}
+{"ts": 1796949865.874, "kind": "lifecycle", "session_id": "S-1e0184", "turn": 1, "step": "memory.recall"}

@@ -257,7 +257,7 @@ Both strategies use the same facts visible to the member, the same queries and t
 
 Stripping leading and trailing punctuation from query terms allows `name?` and `schedule?` to match stored keys. On these five queries, keyword+recency recall rose from 7/9 to 9/9.
 
-Keyword+recency ranks matches by keyword overlap, with `updated_at` as the tiebreaker. When no keywords match, it returns visible facts in scope and key order.
+Keyword+recency ranks matches by keyword overlap, with `updated_at` as the tiebreaker. When no keywords match, it returns the most recently updated facts visible to the member, up to the retrieval limit.
 
 ### 4d. Memory operations
 

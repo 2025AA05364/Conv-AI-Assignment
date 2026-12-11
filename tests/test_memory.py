@@ -32,6 +32,22 @@ def test_retrieval_ignores_query_punctuation_and_respects_member_scope(conn):
     assert [fact["key"] for fact in diya.retrieve("team name?", limit=2)] == ["team"]
 
 
+def test_retrieval_falls_back_to_recent_visible_facts_without_keyword_matches(conn):
+    aarav = MemoryStore(conn, "ACC-100", "MEM-1")
+    diya = MemoryStore(conn, "ACC-100", "MEM-2")
+    aarav.save_fact("alpha", "Older preference", scope="private")
+    aarav.save_fact("zulu", "Newer preference", scope="shared")
+    diya.save_fact("bravo", "Newest preference", scope="private")
+    conn.executemany(
+        "UPDATE memory_facts SET updated_at = ? WHERE key = ?",
+        [("2026-01-01", "alpha"), ("2026-01-02", "zulu"), ("2026-01-03", "bravo")],
+    )
+
+    assert [fact["key"] for fact in aarav.retrieve("parking?", limit=1)] == ["zulu"]
+    assert [fact["key"] for fact in aarav.retrieve("parking?", limit=3)] == ["zulu", "alpha"]
+    assert [fact["key"] for fact in aarav.retrieve("alpha", limit=2)] == ["alpha"]
+
+
 def test_changed_fact_replaces_old(conn):
     m = MemoryStore(conn, "ACC-100", "MEM-1")
     m.save_fact("preference", "ground-floor", scope="private")
