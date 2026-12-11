@@ -272,7 +272,7 @@ LTM_QUERIES = [
 ]
 
 
-def eval_long_term_memory():
+def eval_long_term_memory(*, fixed_limit: int | None = None):
     results = {"keyword_recency": [], "recency_only": []}
     with closing(get_conn()) as conn:
         reset_db(conn)
@@ -287,7 +287,7 @@ def eval_long_term_memory():
         store = MemoryStore(conn, "ACC-100", "MEM-1")
         recent_facts = sorted(store.visible_facts(), key=lambda fact: fact["updated_at"], reverse=True)
         for query, relevant_keys in LTM_QUERIES:
-            limit = len(relevant_keys)
+            limit = len(relevant_keys) if fixed_limit is None else fixed_limit
             retrieved_by_strategy = {
                 "keyword_recency": store.retrieve(query, limit),
                 "recency_only": recent_facts[:limit],
@@ -298,16 +298,19 @@ def eval_long_term_memory():
                     "query": query, "relevant": relevant_keys,
                     "retrieved": retrieved_keys,
                     "hit": len(set(relevant_keys).intersection(retrieved_keys)),
-                    "total": limit,
+                    "total": len(relevant_keys),
                 })
 
     summary = {}
     for strat_name, rows in results.items():
         total_rel = sum(r["total"] for r in rows)
         total_hit = sum(r["hit"]   for r in rows)
+        total_retrieved = sum(len(r["retrieved"]) for r in rows)
         summary[strat_name] = {
             "rows": rows,
             "recall": round(total_hit / total_rel, 2) if total_rel else 0,
+            "precision": round(total_hit / total_retrieved, 2) if total_retrieved else 0,
+            "total_retrieved": total_retrieved,
             "total_hit": total_hit, "total_rel": total_rel,
         }
     return summary
@@ -672,6 +675,17 @@ def main() -> int:
     print(f"  {'Overall recall':35s} {'':20s} "
           f"{ltm['keyword_recency']['recall']:>7.0%}   "
           f"{ltm['recency_only']['recall']:>7.0%}")
+
+    fixed_limit = 5  # Matches the agent's memory retrieval limit.
+    print(f"\n  Fixed limit: up to {fixed_limit} facts per query")
+    print(f"  {'Strategy':20s} {'Precision':>17s} {'Recall':>17s}")
+    fixed_ltm = eval_long_term_memory(fixed_limit=fixed_limit)
+    for strategy, label in (("keyword_recency", "Keyword+recency"), ("recency_only", "Recency-only")):
+        scores = fixed_ltm[strategy]
+        hits = scores["total_hit"]
+        precision = f"{hits}/{scores['total_retrieved']} ({scores['precision']:.0%})"
+        recall = f"{hits}/{scores['total_rel']} ({scores['recall']:.0%})"
+        print(f"  {label:20s} {precision:>17s} {recall:>17s}")
 
     print("\n== C. Short-term memory (Task 4b) ==")
     for strat, r in eval_short_term().items():

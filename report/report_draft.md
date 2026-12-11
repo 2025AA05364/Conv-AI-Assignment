@@ -259,6 +259,15 @@ Stripping leading and trailing punctuation from query terms allows `name?` and `
 
 Keyword+recency ranks matches by keyword overlap, with `updated_at` as the tiebreaker. When no keywords match, it returns the most recently updated facts visible to the member, up to the retrieval limit.
 
+**Fixed-limit comparison.** Both strategies also ran on the same five labelled queries with a limit of five facts per query, matching the agent's retrieval call. Overall precision divides the total relevant facts retrieved by the total facts returned, and recall divides it by the nine labelled relevant facts.
+
+| Strategy | Precision | Recall |
+|---|---|---|
+| Keyword+recency | 100% (9/9) | 100% (9/9) |
+| Recency-only | 28% (7/25) | 78% (7/9) |
+
+On this fixture, raising the recency-only limit recovered four more relevant facts and returned 18 irrelevant facts across the five queries.
+
 ### 4d. Memory operations
 
 | Operation | Intent | Behaviour |
